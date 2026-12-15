@@ -67,23 +67,31 @@
     <div class="pgrid">
       <section class="hand card" aria-label="Left hand score" id="p-L"></section>
       <div class="center">
-        <div class="track" id="trackwrap">
-          <canvas id="track"></canvas>
-          <div class="lane-l">LEFT HAND</div>
-          <div class="lane-r">RIGHT HAND</div>
-          <div id="flashes" aria-live="polite"></div>
+        <div class="score" id="score" aria-label="Sheet music">
+          <div id="score-inner">
+            <div id="score-move">
+              <div id="score-loop"></div>
+              <div id="score-systems"></div>
+              <div id="score-marks"></div>
+              <div id="score-cursor" aria-hidden="true"></div>
+            </div>
+          </div>
           <div class="overlay" id="p-overlay"></div>
         </div>
-        <div class="kbwrap"><canvas id="kb" aria-label="Piano keyboard"></canvas></div>
+        <div class="track lane" id="trackwrap" hidden>
+          <canvas id="track"></canvas>
+        </div>
+        <div class="kbwrap"><div class="kbin"><canvas id="kb" aria-label="Piano keyboard"></canvas><div id="flashes" aria-live="polite"></div></div></div>
         <div class="pfoot">
           <div class="barprog"><span id="p-bar">Bar 1 of 1</span><div class="bp"><div id="p-barfill"></div></div></div>
           <span class="lg"><i style="background:#4C8DFF"></i>Left hand</span>
           <span class="lg"><i style="background:#D9851A"></i>Right hand</span>
-          <span class="lg"><i style="background:#E5484D"></i>Wrong note</span>
-          <span class="lg"><i style="background:#D3E2FF"></i>Coming next</span>
+                    <span class="lg"><i style="background:#D9851A;opacity:.4"></i>Played</span>
+          <span class="lg"><i style="background:#E5484D"></i>Missed or wrong key</span>
         </div>
         <div class="opts">
           <label class="check"><input type="checkbox" id="o-metro" checked> Metronome</label>
+          <label class="check"><input type="checkbox" id="o-blocks"> Note blocks</label>
           <label class="check"><input type="checkbox" id="o-names"> Note names</label>
           <label class="check"><input type="checkbox" id="o-88"> Show all 88 keys</label>
           <label class="check"><input type="checkbox" id="o-letters" checked> Key letters</label>
@@ -268,6 +276,9 @@
     </div>
   </main>
 </section>
+<script>
+/*VEXFLOW*/
+</script>
 <script>
 /*JS*/
 </script>

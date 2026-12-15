@@ -107,6 +107,9 @@ $('p-loopb').onchange = e => { prac.loopB = +e.target.value; if (prac.loopA > pr
 $('p-loopstep').onchange = e => { prac.loopStep = e.target.checked; };
 $('p-run').onclick = () => toggleRun();
 [['o-metro', 'metro'], ['o-names', 'names'], ['o-88', 'all88'], ['o-letters', 'letters']].forEach(([id, k]) => { $(id).checked = !!settings[k]; $(id).onchange = e => { settings[k] = e.target.checked; saveSettings(); }; });
+$('o-blocks').checked = !!settings.blocks; $('trackwrap').hidden = !settings.blocks;
+$('o-blocks').onchange = e => { settings.blocks = e.target.checked; saveSettings(); $('trackwrap').hidden = !settings.blocks; };
+scoreFonts();
 
 // ---------- session ----------
 function newSession() {
@@ -142,7 +145,7 @@ function stopSession() { if (sess) { Audio.allOff(); sess = null; } renderRunBut
 function renderRunButton() { $('p-run').textContent = !sess || sess.status === 'done' ? 'Start' : sess.status === 'paused' ? 'Resume' : 'Pause'; }
 function renderOverlay() {
   const o = $('p-overlay');
-  if (!sess) { o.hidden = false; o.innerHTML = `<div>Press <b>Space</b> or <b>Start</b> to begin. One bar of count-in comes first.</div><div class="small muted">${prac.mode === 'Wait' ? 'Wait mode: the track stops until you play the right notes.' : prac.mode === 'Loop' ? 'Loop mode: the bars you picked repeat until you stop.' : 'Play mode: notes keep moving, and this attempt is scored and saved.'}${prac.hands !== 'Both' ? ' The other hand is played for you.' : ''}</div>`; return; }
+  if (!sess) { o.hidden = false; o.innerHTML = `<div>Press <b>Space</b> or <b>Start</b> to begin. One bar of count-in comes first.</div><div class="small muted">${prac.mode === 'Wait' ? 'Wait mode: the cursor stops until you play the right notes.' : prac.mode === 'Loop' ? 'Loop mode: the bars you picked repeat until you stop.' : 'Play mode: notes keep moving, and this attempt is scored and saved.'}${prac.hands !== 'Both' ? ' The other hand is played for you.' : ''}</div>`; return; }
   if (sess.status === 'paused') { o.hidden = false; o.innerHTML = '<div>Paused. Press <b>Space</b> to resume from the bar before, or <b>Esc</b> to stop without saving.</div>'; return; }
   if (sess.status === 'countin') { o.hidden = false; o.innerHTML = `<div class="count">${Math.max(1, Math.ceil(sess.lo - sess.pos))}</div>`; return; }
   o.hidden = true;
@@ -507,8 +510,12 @@ function frame(now) {
         if (!t.active && s && t.s <= pos && pos < t.s + t.l && !states.has(t.p)) states.set(t.p, t.h);
       }
       const bpm = s ? s.bpm : prac.bpm;
-      practiceKG = drawTrack($('track'), { lo, hi }, { kind: 'play', pos, span: Math.max(4, 3 * bpm / 60), targets, split: sp, bpb: ex.bpb || 4, loop: prac.mode === 'Loop' ? [prac.loopA * (ex.bpb || 4), (prac.loopB + 1) * (ex.bpb || 4)] : null });
-      drawKeyboard($('kb'), lo, hi, states, glow, { letters: settings.letters && !mm, names: settings.names, split: sp });
+      const loopR = prac.mode === 'Loop' ? [prac.loopA * (ex.bpb || 4), (prac.loopB + 1) * (ex.bpb || 4)] : null;
+      if (settings.blocks) drawTrack($('track'), { lo, hi }, { kind: 'play', pos, span: Math.max(2, 2 * bpm / 60), targets, split: sp, bpb: ex.bpb || 4, loop: loopR });
+      practiceKG = drawKeyboard($('kb'), lo, hi, states, glow, { letters: settings.letters && !mm, names: settings.names, split: sp });
+      scoreBuild(ex, s ? s.hands : prac.hands);
+      scoreLoop(loopR ? loopR[0] : null, loopR ? loopR[1] : null);
+      scoreFrame(s, pos, targets);
       const bars = ex.bars, B = ex.bpb || 4, cur = clamp(Math.floor(Math.max(0, pos) / B) + 1, 1, bars);
       $('p-bar').textContent = `Bar ${cur} of ${bars}`; $('p-barfill').style.width = clamp(Math.max(0, pos) / (bars * B) * 100, 0, 100) + '%';
       renderHandPanels(false);
