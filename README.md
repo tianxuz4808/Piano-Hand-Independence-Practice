@@ -41,6 +41,10 @@ Other controls:
 
 You can also practise one hand while the app plays the other.
 
+## Songs
+
+The library includes a few public-domain songs. Each is arranged to fit the keys each hand owns (left hand C3 to A3, right hand G4 to E5, at most two notes per hand at once), so some notes are moved by an octave or swapped for a neighbour. Bach's BWV 117a was converted from a MIDI file: it is in 3/4 and moved from F major to G major, its grace notes are left out, and its left-hand chords are cut to two notes. Exercises can set their own meter with `bpb` (beats per bar) in `src/data.js`.
+
 ## Your data
 
 Settings live in `localStorage`, and attempts are stored in IndexedDB in your browser. Use the backup export on the Setup screen to keep a copy.
