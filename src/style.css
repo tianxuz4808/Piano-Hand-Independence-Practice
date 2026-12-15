@@ -207,3 +207,4 @@ main.wide{max-width:1440px}main.mid{max-width:1240px;padding-top:28px}
 .score .overlay>*{background:#0F1115;border:1px solid var(--line2);border-radius:12px;padding:6px 14px}
 .score .overlay .count{border:0;background:transparent}
 .center:has(#trackwrap:not([hidden])) .score{height:clamp(300px,40vh,520px)}
+.btn:disabled{opacity:.45;cursor:default}
