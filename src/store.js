@@ -1,6 +1,6 @@
 // ---------- storage: settings in localStorage, attempts in IndexedDB ----------
 const SKEY = 'twohands.settings.v1';
-const DEFAULT_SETTINGS = { latency: 0, metro: true, names: false, all88: false, letters: true, maxHeld: 0, lastEx: null, hands: 'Both', mode: 'Play', speed: 1, libTarget: null, libFamily: 'All' };
+const DEFAULT_SETTINGS = { latency: 0, metro: true, names: false, all88: false, letters: true, maxHeld: 0, lastEx: null, hands: 'Both', mode: 'Play', speed: 1, libTarget: null, libFamily: 'All', input: 'keyboard', split: 'auto', velSplit: 64, midiAuto: false };
 let settings = Object.assign({}, DEFAULT_SETTINGS);
 try { const s = JSON.parse(localStorage.getItem(SKEY) || 'null'); if (s) settings = Object.assign(settings, s); } catch (e) {}
 function saveSettings() { try { localStorage.setItem(SKEY, JSON.stringify(settings)); } catch (e) {} }

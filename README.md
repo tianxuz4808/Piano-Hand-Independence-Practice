@@ -13,7 +13,20 @@ python3 -m http.server 8000
 # then open http://localhost:8000
 ```
 
-A MIDI keyboard works in browsers with Web MIDI (Chrome, Edge, Firefox; not Safari). Connect it from the Setup screen.
+## MIDI keyboard
+
+A MIDI keyboard works in browsers with Web MIDI: Chrome and Edge on a desktop (Firefox asks for an extra permission; Safari has none). Open Setup, press **Connect MIDI keyboard** and allow MIDI when the browser asks. After the first connection the page reconnects by itself on later visits.
+
+Embedded viewers, such as the Claude artifact viewer, usually block Web MIDI. Use **Download page** on the Setup screen (or take `index.html` from this repository) and open the file in Chrome or Edge, or serve it locally as above.
+
+In MIDI mode:
+
+- Exercises use their real pitches instead of being squeezed onto the computer-keyboard rows, and songs use their original key and voicing. Bach's BWV Anh. 117a is the Polonaise in F major with both left-hand voices, transcribed from the Mutopia Project's LilyPond source (CC0); grace notes and ornaments are left out.
+- A note the exercise expects goes to the hand that owns it. Wrong and extra notes go to a hand by the split point: **Auto** puts it between the two hands' parts of each exercise (middle C when that fits), or you can fix it at any white key from C3 to C5.
+- Key velocity is recorded. The **Dynamics balance** family (MIDI only) marks notes p (soft) or f (loud); a right note at the wrong dynamic counts as half a note for accuracy and half the timing points. The soft/loud line is a velocity you set on the Setup screen, which also shows the velocity of each key you play.
+- Computer keys still sound and still score, but they keep the computer-keyboard layout.
+
+Switch between **Computer keys** and **MIDI keyboard** on the Setup screen. Attempts record which input was used.
 
 ## Computer keyboard mapping
 
@@ -43,7 +56,7 @@ You can also practise one hand while the app plays the other.
 
 ## Songs
 
-The library includes a few public-domain songs. Each is arranged to fit the keys each hand owns (left hand C3 to A3, right hand G4 to E5, at most two notes per hand at once), so some notes are moved by an octave or swapped for a neighbour. Bach's BWV 117a was converted from a MIDI file: it is in 3/4 and moved from F major to G major, its grace notes are left out, and its left-hand chords are cut to two notes. Exercises can set their own meter with `bpb` (beats per bar) in `src/data.js`.
+The library includes a few public-domain songs. In computer-keyboard mode each is arranged to fit the keys each hand owns (left hand C3 to A3, right hand G4 to E5, at most two notes per hand at once), so some notes are moved by an octave or swapped for a neighbour. Bach's BWV 117a was converted from a MIDI file: it is in 3/4 and moved from F major to G major, its grace notes are left out, and its left-hand chords are cut to two notes. Exercises can set their own meter with `bpb` (beats per bar) in `src/data.js`.
 
 ## Your data
 

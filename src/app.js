@@ -40,6 +40,26 @@ function recommend(n = 3) {
   return out.sort((a, b) => a.d - b.d);
 }
 
+// ---------- input mode ----------
+// 'midi': exercises use real pitches and dynamics; 'keyboard': squeezed onto the computer-keyboard rows
+const midiMode = () => settings.input === 'midi';
+if (midiMode()) buildLibrary(true);
+// MIDI notes below the split go to the left hand. 'auto' puts it between the two hands' parts of the exercise.
+function splitPoint(ex = curEx) {
+  if (settings.split !== 'auto') return +settings.split || 60;
+  if (!ex) return 60;
+  const L = ex.notes.filter(n => n.h === 'L').map(n => n.p), R = ex.notes.filter(n => n.h === 'R').map(n => n.p);
+  if (!L.length || !R.length) return 60;
+  const hiL = Math.max(...L), loR = Math.min(...R);
+  if (hiL >= loR) return 60;
+  if (hiL < 60 && loR >= 60) return 60;  // middle C when it falls between the parts
+  let m = hiL + 1 + Math.floor((loR - hiL - 1) / 2); while (isBlack(m) && m < loR) m++;
+  return m;
+}
+function handFor(p) { return p < splitPoint() ? 'L' : 'R'; }
+const velOK = (dyn, v) => v == null || !dyn ? true : dyn === 'p' ? v < settings.velSplit : v >= settings.velSplit;
+const tgOf = ex => ex.notes.map(n => n.dyn ? [n.p, n.h, n.s, n.l, n.a || '', n.dyn] : [n.p, n.h, n.s, n.l, n.a || '']);
+
 // ---------- practice state ----------
 let curEx = exOf(settings.lastEx) || EXERCISES[0];
 const prac = { bpm: curEx.bpm, mode: settings.mode || 'Play', hands: settings.hands || 'Both', loopA: 0, loopB: 0, loopStep: true };
@@ -75,7 +95,9 @@ function renderPracticeHeader() {
   $('p-loopa').value = prac.loopA; $('p-loopb').value = prac.loopB;
   $('p-loopstep').checked = prac.loopStep;
   $('p-passes').innerHTML = '';
-  const nn = ex.notes.map(n => n.p); practiceRange = [Math.min(...nn, 48) - 3, Math.max(...nn, 76) + 3];
+  const nn = ex.notes.map(n => n.p);
+  if (midiMode()) { let lo = Math.min(...nn) - 4, hi = Math.max(...nn) + 4; while (hi - lo < 36) { lo--; hi++; } practiceRange = [lo, hi]; }
+  else practiceRange = [Math.min(...nn, 48) - 3, Math.max(...nn, 76) + 3];
   renderRunButton(); renderHandPanels(true); renderOverlay();
 }
 $('p-slower').onclick = () => { prac.bpm = Math.max(30, prac.bpm - 4); stopSession(); renderPracticeHeader(); };
@@ -99,7 +121,7 @@ function newSession() {
     played: [], passPlayed: [], passes: [], live: { L: liveBlank(), R: liveBlank() }, realStart: 0, activeMs: 0, lastClickBeat: lo - B - 1 };
   return s;
 }
-const liveBlank = () => ({ M: 0, E: 0, miss: 0, pts: [], offs: [], streak: 0 });
+const liveBlank = () => ({ M: 0, E: 0, miss: 0, dyn: 0, pts: [], offs: [], streak: 0 });
 function toggleRun() {
   Audio.ensure();
   if (!sess || sess.status === 'done') { sess = newSession(); sess.realStart = performance.now(); }
@@ -128,7 +150,7 @@ function renderOverlay() {
 
 function liveHand(h) { // stats so far for one hand
   const L = sess ? sess.live[h] : liveBlank();
-  const T = L.M + L.miss, acc = T + L.E ? L.M / (T + L.E) : null;
+  const T = L.M + L.miss, acc = T + L.E ? (L.M - 0.5 * L.dyn) / (T + L.E) : null;
   const timing = L.pts.length ? mean(L.pts) : null, sd = sdev(L.offs);
   const score = acc == null ? null : Math.round(sess.mode === 'Wait' ? acc * 100 : 0.5 * acc * 100 + 0.35 * (timing || 0) + 0.15 * (L.M ? evenScore(sd) : 0));
   return { acc, timing, sd, score, streak: L.streak, mean: mean(L.offs), n: L.offs.length };
@@ -140,8 +162,9 @@ function renderHandPanels(force) {
     const el = $('p-' + h), active = handsActive(prac.hands).includes(h), st = liveHand(h);
     let tip;
     if (!active) tip = 'Played for you in this run. Listen and keep your place.';
+    else if ((!sess || st.score == null) && midiMode()) tip = (h === 'L' ? 'Left hand: keys below ' : 'Right hand: keys from ') + noteName(splitPoint()) + (curEx.dyn ? '. Watch the p (soft) and f (loud) marks.' : '.');
     else if (!sess || st.score == null) tip = h === 'L' ? 'Left hand: Z to N for white keys, S D G H for black keys.' : 'Right hand: T to P for white keys, 6 7 9 0 for black keys.';
-    else if (st.acc < 0.85) tip = sess.mode === 'Wait' ? 'Several wrong notes. Look at the key letters before you press.' : 'Several wrong or missed notes. Try Wait mode or 75% speed.';
+    else if (st.acc < 0.85) tip = sess.mode === 'Wait' ? (midiMode() ? 'Several wrong notes. Look at the lit keys before you press.' : 'Several wrong notes. Look at the key letters before you press.') : 'Several wrong or missed notes. Try Wait mode or 75% speed.';
     else if (sess.mode !== 'Wait' && st.n >= 4 && st.mean > 30) tip = `Landing late, ${Math.round(st.mean)} ms on average.`;
     else if (sess.mode !== 'Wait' && st.n >= 4 && st.mean < -30) tip = `Rushing, ${Math.round(-st.mean)} ms early on average.`;
     else if (st.sd > 35) tip = 'Timing is uneven. Listen to the metronome.';
@@ -171,7 +194,7 @@ function flash(p, text, color, txt) {
 }
 const FLASHC = { L: ['#4C8DFF', '#C7DAFF'], R: ['#D9851A', '#F6CF98'], bad: ['#E5484D', '#FFB4B7'], grey: ['#5B6170', '#C9CED8'] };
 
-function sessPress(p, h, tp, src) {
+function sessPress(p, h, tp, src, vel) {
   const s = sess; if (!s || (s.status !== 'running' && s.status !== 'countin')) return null;
   const tEff = tp - settings.latency;
   if (s.mode === 'Wait') {
@@ -183,13 +206,15 @@ function sessPress(p, h, tp, src) {
     const rel = Math.round(s.pos * s.mpb);
     if (cand) {
       cand.hit = true; const L = s.live[cand.h]; L.M++; L.streak++;
-      const idx = s.played.push([p, cand.h, rel, null, cand.i, 0, 1]) - 1;
-      flash(p, 'OK', ...FLASHC[cand.h]); return { vis: cand.h, idx };
+      const dOK = velOK(cand.dyn, vel);
+      const idx = s.played.push([p, cand.h, rel, null, cand.i, 0, dOK ? 1 : 0, vel ?? null]) - 1;
+      if (dOK) flash(p, 'OK', ...FLASHC[cand.h]); else { L.dyn++; flash(p, dynMsg(cand.dyn), ...FLASHC.bad); }
+      return { vis: cand.h, idx };
     }
-    const hh = src === 'midi' ? (p < 60 ? 'L' : 'R') : h;
+    const hh = src === 'midi' ? handFor(p) : h;
     if (!s.act.includes(hh)) return 'grey';
     s.live[hh].E++; s.live[hh].streak = 0;
-    const idx = s.played.push([p, hh, rel, null, -1, 0, 1]) - 1;
+    const idx = s.played.push([p, hh, rel, null, -1, 0, 1, vel ?? null]) - 1;
     flash(p, 'Wrong note · ' + noteName(p), ...FLASHC.bad); return { vis: 'bad', idx };
   }
   const beat = (tEff - s.t0) / s.mpb;
@@ -201,20 +226,21 @@ function sessPress(p, h, tp, src) {
   if (best) {
     best.hit = true; best.miss = false;
     const g = grade(bo, s.sc), L = s.live[best.h];
-    L.M++; L.pts.push(GPTS[g]); L.offs.push(bo); L.streak = g <= 1 ? L.streak + 1 : 0;
-    const idx = s.played.push([p, best.h, rel, null, best.i, Math.round(bo), 1]) - 1;
-    flash(p, gradeLabel(g, bo) + ' · ' + fmtMs(bo), ...FLASHC[best.h]);
+    const dOK = velOK(best.dyn, vel);
+    L.M++; L.pts.push(GPTS[g] * (dOK ? 1 : 0.5)); L.offs.push(bo); L.streak = g <= 1 && dOK ? L.streak + 1 : 0;
+    const idx = s.played.push([p, best.h, rel, null, best.i, Math.round(bo), dOK ? 1 : 0, vel ?? null]) - 1;
+    if (dOK) flash(p, gradeLabel(g, bo) + ' · ' + fmtMs(bo), ...FLASHC[best.h]); else { L.dyn++; flash(p, dynMsg(best.dyn), ...FLASHC.bad); }
     return { vis: best.h, idx };
   }
-  let hh = h;
-  if (src === 'midi') hh = p < 60 ? 'L' : 'R';
+  const hh = src === 'midi' ? handFor(p) : h;
   if (!s.act.includes(hh)) return 'grey';
   const expected = s.targets.some(t => t.active && !t.hit && t.h === hh && Math.abs(tEff - (s.t0 + t.s * s.mpb)) <= win);
   s.live[hh].E++; s.live[hh].streak = 0;
-  const idx = s.played.push([p, hh, rel, null, -1, 0, 1]) - 1;
+  const idx = s.played.push([p, hh, rel, null, -1, 0, 1, vel ?? null]) - 1;
   flash(p, (expected ? 'Wrong note · ' : 'Extra · ') + noteName(p), ...(expected ? FLASHC.bad : FLASHC.grey));
   return { vis: expected ? 'bad' : 'grey', idx };
 }
+const dynMsg = d => d === 'p' ? 'Too loud · play soft (p)' : 'Too soft · play loud (f)';
 function sessRelease(idx, tp) {
   const s = sess; if (!s || idx == null || !s.played[idx]) return;
   const rec = s.played[idx];
@@ -225,7 +251,7 @@ function sessRelease(idx, tp) {
     let ok = true, msg = '';
     if (t.a === 'st' && hb > t.l * 2 + 0.05) { ok = false; msg = 'Too long · staccato'; }
     if (t.a === 'le' && hb < t.l * 0.75 - 0.06) { ok = false; msg = 'Too short · legato'; }
-    if (!ok) { rec[6] = 0; const L = s.live[rec[1]]; const i = L.pts.length - 1; flash(rec[0], msg, ...FLASHC.bad); if (i >= 0) L.pts[i] *= 0.5; }
+    if (!ok && rec[6] !== 0) { rec[6] = 0; const L = s.live[rec[1]]; const i = L.pts.length - 1; flash(rec[0], msg, ...FLASHC.bad); if (i >= 0) L.pts[i] *= 0.5; }
   }
 }
 
@@ -266,7 +292,7 @@ function sessFrame(now) {
 }
 function loopWrap(now) {
   const s = sess;
-  const att = { tg: s.ex.notes.map(n => [n.p, n.h, n.s, n.l, n.a || '']), pl: s.played, bpm: s.bpm, bpb: s.bpb, mode: 'Play', hands: s.hands };
+  const att = { tg: tgOf(s.ex), pl: s.played, bpm: s.bpm, bpb: s.bpb, mode: 'Play', hands: s.hands };
   const r = analyze(att, [s.lo / s.bpb, s.hi / s.bpb - 1]);
   const clean = s.targets.every(t => !t.active || t.hit) && s.act.every(h => r[h].E === 0);
   s.passes.push({ score: r.score, bpm: s.bpm, clean });
@@ -287,8 +313,8 @@ async function finishSession() {
   const f = factorsAt(s.ex, s.bpm);
   const att = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), ex: s.ex.id, title: exTitle(s.ex), family: s.ex.family, v: s.ex.v,
-    d: scoreD(f), f: f.map(x => Math.round(x * 10) / 10), at: Date.now(), bpm: s.bpm, bpb: s.bpb, mode: s.mode, hands: s.hands, input: midiOn ? 'midi+keyboard' : 'keyboard',
-    lat: settings.latency, dur: Math.round(s.activeMs), tg: s.ex.notes.map(n => [n.p, n.h, n.s, n.l, n.a || '']), pl: s.played
+    d: scoreD(f), f: f.map(x => Math.round(x * 10) / 10), at: Date.now(), bpm: s.bpm, bpb: s.bpb, mode: s.mode, hands: s.hands, input: midiMode() ? 'midi' : 'keyboard', split: midiMode() ? splitPoint(s.ex) : 60,
+    lat: settings.latency, dur: Math.round(s.activeMs), tg: tgOf(s.ex), pl: s.played
   };
   const r = analyze(att);
   att.L = r.L || null; att.R = r.R || null; att.score = r.score ?? 0; att.passed = s.mode === 'Play' && att.score >= 85; att.stars = s.mode === 'Play' ? stars(att.score) : 0;
@@ -300,17 +326,17 @@ async function finishSession() {
 
 // ---------- input ----------
 function evTime(e) { const t = e && e.timeStamp, n = performance.now(); return t && Math.abs(n - t) < 1000 ? t : n; }
-function press(p, h, tp, src, code) {
+function press(p, h, tp, src, code, vel) {
   Audio.ensure();
-  Audio.noteOn(p, 'k' + p, null, 0.8);
+  Audio.noteOn(p, 'k' + p, null, vel == null ? 0.8 : 0.2 + 0.8 * vel / 127);
   let vis = h, idx = null;
   if (route === 'practice' && sess) {
-    const r = sessPress(p, h, tp, src);
+    const r = sessPress(p, h, tp, src, vel);
     if (r && typeof r === 'object') { vis = r.vis; idx = r.idx; } else if (r) vis = r;
   }
   keyVis.set(p, vis);
   if (code) held.set(code, { p, h, idx });
-  if (route === 'setup') updateRollover();
+  if (route === 'setup') { updateRollover(); if (vel != null) showVel(vel); }
   return idx;
 }
 function release(p, tp, idx) {
@@ -350,28 +376,98 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 setTimeout(() => { if (!document.hasFocus()) $('focusbar').hidden = false; }, 400);
 
 // MIDI
+// Web MIDI needs the page to be allowed to use it. Inside an embedded viewer (an iframe) it usually is not,
+// so the page offers a copy of itself to open in a normal browser tab.
+const PAGE_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+const inFrame = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
 const midiHeld = new Map();
-async function connectMidi() {
-  const note = $('s-midinote');
-  if (!navigator.requestMIDIAccess) { note.textContent = 'This browser has no Web MIDI. Chrome, Edge and Firefox on a desktop have it; Safari does not.'; return; }
+let midiAcc = null, midiState = 'off'; // off | nosupport | blocked | waiting | on
+async function connectMidi(quiet) {
+  if (!navigator.requestMIDIAccess) { midiState = 'nosupport'; renderMidiCard(); return; }
   try {
-    const acc = await navigator.requestMIDIAccess();
-    const hook = () => { let n = 0; acc.inputs.forEach(inp => { inp.onmidimessage = onMidi; n++; }); midiOn = n > 0; note.textContent = n ? `Connected: ${[...acc.inputs.values()].map(i => i.name).join(', ')}.` : 'MIDI is allowed, but no keyboard is plugged in. Plug it in and it connects by itself.'; renderInputStat(); };
-    acc.onstatechange = hook; hook();
-  } catch (err) { note.textContent = 'MIDI was refused here. This viewer may block it; opening the page in its own browser tab usually works.'; }
+    midiAcc = await navigator.requestMIDIAccess();
+    const hook = () => {
+      let n = 0; midiAcc.inputs.forEach(inp => { inp.onmidimessage = onMidi; n++; });
+      const was = midiOn; midiOn = n > 0; midiState = n ? 'on' : 'waiting';
+      if (midiOn && !was) { settings.midiAuto = true; saveSettings(); if (!midiMode() && !quiet) { setInputMode('midi'); toast('MIDI keyboard connected. Exercises now use real pitches.'); } }
+      if (!midiOn) { for (const [p, k] of [...midiHeld]) { midiHeld.delete(p); release(p, performance.now(), k.idx); } }
+      renderInputStat(); renderMidiCard();
+    };
+    midiAcc.onstatechange = hook; hook();
+  } catch (err) { midiState = 'blocked'; renderInputStat(); renderMidiCard(); }
+}
+function setInputMode(m) {
+  if (settings.input === m) return;
+  stopSession();
+  settings.input = m; saveSettings();
+  if (m !== 'midi' && settings.libFamily === 'Dynamics balance') settings.libFamily = 'All';
+  buildLibrary(m === 'midi');
+  curEx = exOf(curEx.id) || exOf(curEx.base) || EXERCISES[0];
+  renderInputStat(); renderMidiCard();
+  if (route === 'practice') renderPracticeHeader(); else if (route === 'library') renderLibrary();
 }
 function onMidi(m) {
-  const [st, p, v] = m.data, cmd = st & 0xf0, tp = m.timeStamp || performance.now();
+  const [st, p, v] = m.data, cmd = st & 0xf0;
+  const tp = m.timeStamp && Math.abs(performance.now() - m.timeStamp) < 1000 ? m.timeStamp : performance.now();
   if (cmd === 0x90 && v > 0) {
     if (midiHeld.has(p)) return;
-    let h = p < 60 ? 'L' : 'R';
-    if (sess && sess.mode !== 'Wait') { let bo = Infinity; for (const t of sess.targets) if (t.active && !t.hit && t.p === p) { const off = Math.abs(tp - settings.latency - (sess.t0 + t.s * sess.mpb)); if (off < bo) { bo = off; h = t.h; } } }
-    midiHeld.set(p, { idx: press(p, h, tp, 'midi') });
+    // the hand comes from the note the exercise expects at this pitch; otherwise from the split point
+    let h = handFor(p);
+    if (sess && route === 'practice') {
+      let bo = Infinity;
+      for (const t of sess.targets) {
+        if (!t.active || t.hit || t.p !== p) continue;
+        const off = sess.mode === 'Wait' ? Math.abs(t.s - sess.pos) * sess.mpb : Math.abs(tp - settings.latency - (sess.t0 + t.s * sess.mpb));
+        if (off < bo) { bo = off; h = t.h; }
+      }
+    }
+    midiHeld.set(p, { idx: press(p, h, tp, 'midi', null, v) });
   } else if (cmd === 0x80 || (cmd === 0x90 && v === 0)) {
-    const k = midiHeld.get(p); midiHeld.delete(p); release(p, tp, k ? k.idx : null);
+    const k = midiHeld.get(p); if (!k) return; midiHeld.delete(p); release(p, tp, k.idx);
+  } else if (cmd === 0xB0 && (p === 120 || p === 123)) { // all sound / all notes off
+    for (const [q, k] of [...midiHeld]) { midiHeld.delete(q); release(q, tp, k.idx); }
   }
 }
-function renderInputStat() { $('inputtext').textContent = midiOn ? 'MIDI keyboard connected · computer keyboard also works' : 'Computer keyboard · left hand Z to N, right hand T to P · arrows shift octaves'; }
+function renderInputStat() {
+  $('inputtext').textContent = midiMode()
+    ? (midiOn ? `MIDI keyboard · left hand below ${noteName(splitPoint())} · computer keys also work` : 'MIDI mode · no keyboard connected yet (Setup)')
+    : (midiOn ? 'Computer keyboard mode · MIDI keyboard connected, switch in Setup' : 'Computer keyboard · left hand Z to N, right hand T to P · arrows shift octaves');
+  $('inputstat').classList.toggle('on', midiMode() && midiOn);
+}
+function renderMidiCard() {
+  if (!$('s-midinote')) return;
+  const names = midiAcc ? [...midiAcc.inputs.values()].map(i => i.name).join(', ') : '';
+  $('s-midinote').textContent = {
+    off: inFrame ? 'This page is running inside a viewer, which usually blocks MIDI. Try Connect; if it is refused, use Download page below and open the file in Chrome or Edge.' : 'Press Connect, then allow MIDI when the browser asks.',
+    nosupport: 'This browser has no Web MIDI. Chrome and Edge on a desktop have it (Firefox asks for an add-on permission); Safari does not.',
+    blocked: inFrame ? 'MIDI was refused because this page is embedded in a viewer. Download the page, open the file in Chrome or Edge, and press Connect there.' : 'MIDI was refused. Check the MIDI permission for this site in your browser settings, then press Connect again.',
+    waiting: 'MIDI is allowed, but no keyboard is plugged in. Plug it in and it connects by itself.',
+    on: 'Connected: ' + names + '.'
+  }[midiState];
+  $('s-midi').textContent = midiState === 'on' ? 'Reconnect' : 'Connect MIDI keyboard';
+  $('s-dlpage').hidden = !(inFrame || midiState === 'blocked');
+  segButtons($('s-input'), [['keyboard', 'Computer keys'], ['midi', 'MIDI keyboard']], settings.input, v => setInputMode(v));
+  const sp = $('s-split'), auto = splitPoint();
+  const opts = [['auto', `Auto, from each exercise (now ${noteName(auto)})`]];
+  for (let m = 48; m <= 72; m++) if (!isBlack(m)) opts.push([String(m), 'Fixed at ' + noteName(m) + (m === 60 ? ' (middle C)' : '')]);
+  sp.innerHTML = opts.map(o => `<option value="${o[0]}">${esc(o[1])}</option>`).join('');
+  sp.value = String(settings.split);
+  $('s-vel').value = settings.velSplit; $('s-velv').textContent = settings.velSplit;
+  $('s-midiopts').hidden = !midiMode();
+}
+function showVel(v) { const el = $('s-lastvel'); if (!el) return; el.textContent = v + (v >= settings.velSplit ? ' · counts as loud (f)' : ' · counts as soft (p)'); }
+$('s-split').onchange = e => { settings.split = e.target.value === 'auto' ? 'auto' : +e.target.value; saveSettings(); renderMidiCard(); renderInputStat(); };
+$('s-vel').oninput = e => { settings.velSplit = +e.target.value; saveSettings(); $('s-velv').textContent = settings.velSplit; };
+$('s-dlpage').onclick = async () => {
+  try {
+    const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
+    if (dl) { await dl.save({ filename: 'two-hands.html', data: PAGE_HTML, mimeType: 'text/html' }); toast('Saved two-hands.html. Open it in Chrome or Edge.'); return; }
+  } catch (e) { /* fall through */ }
+  try {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([PAGE_HTML], { type: 'text/html' })); a.download = 'two-hands.html';
+    document.body.appendChild(a); a.click(); a.remove(); toast('Saved two-hands.html. Open it in Chrome or Edge.');
+  } catch (e) { toast('This viewer cannot save files. Get index.html from the GitHub repository instead.'); }
+};
 
 // ---------- routing ----------
 let route = 'practice';
@@ -401,7 +497,8 @@ function frame(now) {
     if (route === 'practice') {
       sessFrame(now);
       const s = sess, ex = curEx;
-      const lo = settings.all88 ? 21 : Math.min(practiceRange[0], lbase() - 2), hi = settings.all88 ? 108 : Math.max(practiceRange[1], rbase() + 18);
+      const mm = midiMode(), sp = mm ? splitPoint() : 60;
+      const lo = settings.all88 ? 21 : mm ? practiceRange[0] : Math.min(practiceRange[0], lbase() - 2), hi = settings.all88 ? 108 : mm ? practiceRange[1] : Math.max(practiceRange[1], rbase() + 18);
       const pos = s ? s.pos : -1;
       const targets = s ? s.targets : ex.notes.map(n => Object.assign({}, n, { active: handsActive(prac.hands).includes(n.h) }));
       const states = litMap(), glow = new Map();
@@ -410,13 +507,13 @@ function frame(now) {
         if (!t.active && s && t.s <= pos && pos < t.s + t.l && !states.has(t.p)) states.set(t.p, t.h);
       }
       const bpm = s ? s.bpm : prac.bpm;
-      practiceKG = drawTrack($('track'), { lo, hi }, { kind: 'play', pos, span: Math.max(4, 3 * bpm / 60), targets, bpb: ex.bpb || 4, loop: prac.mode === 'Loop' ? [prac.loopA * (ex.bpb || 4), (prac.loopB + 1) * (ex.bpb || 4)] : null });
-      drawKeyboard($('kb'), lo, hi, states, glow, { letters: settings.letters, names: settings.names, split: true });
+      practiceKG = drawTrack($('track'), { lo, hi }, { kind: 'play', pos, span: Math.max(4, 3 * bpm / 60), targets, split: sp, bpb: ex.bpb || 4, loop: prac.mode === 'Loop' ? [prac.loopA * (ex.bpb || 4), (prac.loopB + 1) * (ex.bpb || 4)] : null });
+      drawKeyboard($('kb'), lo, hi, states, glow, { letters: settings.letters && !mm, names: settings.names, split: sp });
       const bars = ex.bars, B = ex.bpb || 4, cur = clamp(Math.floor(Math.max(0, pos) / B) + 1, 1, bars);
       $('p-bar').textContent = `Bar ${cur} of ${bars}`; $('p-barfill').style.width = clamp(Math.max(0, pos) / (bars * B) * 100, 0, 100) + '%';
       renderHandPanels(false);
     } else if (route === 'replay') rpFrame(now);
-    else if (route === 'setup') drawKeyboard($('skb'), settings.all88 ? 21 : 36, settings.all88 ? 108 : 96, litMap(), null, { letters: true, names: settings.names, split: true });
+    else if (route === 'setup') drawKeyboard($('skb'), settings.all88 ? 21 : 36, settings.all88 ? 108 : 96, litMap(), null, { letters: true, names: settings.names, split: midiMode() ? splitPoint() : true });
   } catch (err) { console.error(err); }
   requestAnimationFrame(frame);
 }

@@ -47,7 +47,7 @@ function drawKeyboard(cv, lo, hi, states, glow, opts = {}) {
     c.fillStyle = bg; rb(c, x, 0, w, H * 0.62, 5); c.fill();
     if (letters && letters.has(m) && w >= 12) { c.fillStyle = HOME.has(letters.get(m)) ? fg : '#5B6170'; c.font = '700 11px Inter, sans-serif'; c.fillText(letters.get(m), x + w / 2, H * 0.62 - 7); }
   }
-  if (opts.split) { const sx = g.x(60).x; c.fillStyle = '#E7E9EE'; c.fillRect(sx - 1, 0, 2, 6); }
+  if (opts.split) { const sx = g.x(opts.split === true ? 60 : opts.split).x; c.fillStyle = '#E7E9EE'; c.fillRect(sx - 1, 0, 2, 6); }
   return g;
 }
 
@@ -91,7 +91,9 @@ function analyze(att, barFilter) {
     const offs = matched.map(p => p[5]);
     const pts = matched.map(p => GPTS[grade(p[5], sc)] * (p[6] === 0 ? 0.5 : 1));
     const T = tIdx.length, M = matched.length, E = extras.length;
-    const acc = T + E ? M / (T + E) : 1;
+    // a right note at the wrong dynamic counts as half a note toward accuracy
+    const dynBad = matched.filter(p => p[6] === 0 && att.tg[p[4]][5]).length;
+    const acc = T + E ? (M - 0.5 * dynBad) / (T + E) : 1;
     const timing = M ? mean(pts) : 0;
     const sd = sdev(offs);
     const other = h === 'L' ? 'R' : 'L';
@@ -120,7 +122,7 @@ function drawTrack(cv, g, view) {
   const kg = geom(g.lo, g.hi, W, 8);
   const hitY = H - 3, span = view.span, ppb = (H - 30) / span, pos = view.pos, B = view.bpb || 4;
   // lanes
-  const sx = kg.x(60).x;
+  const sx = kg.x(view.split || 60).x;
   c.fillStyle = 'rgba(76,141,255,0.07)'; c.fillRect(0, 0, sx, H);
   c.fillStyle = 'rgba(217,133,26,0.07)'; c.fillRect(sx, 0, W - sx, H);
   c.fillStyle = '#3A4150'; c.fillRect(sx, 0, 1, H);
@@ -153,7 +155,7 @@ function drawTrack(cv, g, view) {
       if (!t.active) { drawBox(t.p, t.s, t.l, null, col, true, 0.5); continue; }
       if (t.hit) drawBox(t.p, t.s, t.l, col, null, false, 0.3);
       else if (t.miss) drawBox(t.p, t.s, t.l, null, COL.bad, false, 0.8);
-      else drawBox(t.p, t.s, t.l, col, null, false, 1, noteName(t.p));
+      else drawBox(t.p, t.s, t.l, col, null, false, 1, t.dyn ? t.dyn + ' ' + noteName(t.p) : noteName(t.p));
     }
   } else {
     for (const t of view.targets) drawBox(t.p, t.s, t.l, null, t.h === 'L' ? '#8FB4FF' : '#E9A957', true, 0.75);

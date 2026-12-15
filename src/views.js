@@ -13,7 +13,7 @@ function renderLibrary() {
   const t = settings.libTarget, fam = settings.libFamily || 'All';
   $('l-target').value = t; $('l-tnum').textContent = t; $('l-tband').textContent = band(t);
   const lv = $('l-lvl'); lv.hidden = level === 0; lv.style.left = level + '%'; lv.querySelector('span').textContent = 'Your level ' + level;
-  $('l-fams').innerHTML = ['All'].concat(FAMILIES).map(f => `<button type="button" class="chip" aria-pressed="${f === fam}" data-f="${esc(f)}">${esc(f)}</button>`).join('');
+  $('l-fams').innerHTML = ['All'].concat(FAMILIES.filter(f => EXERCISES.some(e => e.family === f))).map(f => `<button type="button" class="chip" aria-pressed="${f === fam}" data-f="${esc(f)}">${esc(f)}</button>`).join('');
   $('l-fams').querySelectorAll('button').forEach(b => b.onclick = () => { settings.libFamily = b.dataset.f; saveSettings(); renderLibrary(); });
   const rec = recommend(3);
   $('l-recwhy').textContent = level ? `3 to 8 points above your level of ${level}, aimed at your weakest skill: ${FACTOR_SHORT[weak]}` : 'Start here. Pass an exercise with 85 or more and these move up with you.';
@@ -99,7 +99,7 @@ function renderResults() {
     <div class="row2"><section class="card f2 scroll" aria-label="Breakdown"><table class="tbl"><thead><tr><th>Measure</th><th>Left hand</th><th>Right hand</th></tr></thead><tbody>
       ${row('Accuracy', r => `${pct(r.acc)} (${r.M} of ${r.T}${r.E ? ', ' + r.E + ' extra' : ''})`)}
       ${wait ? '' : row('Timing', r => r.timing)}${wait ? '' : row('Average offset', r => fmtMs(r.mean))}${wait ? '' : row('Evenness (spread)', r => '±' + r.sd + ' ms')}
-      ${wait ? '' : row('Independence', indepTxt)}${row('Missed notes', r => r.missed)}${att.tg.some(t => t[4]) && !wait ? row('Note length wrong', r => r.artBad) : ''}
+      ${wait ? '' : row('Independence', indepTxt)}${row('Missed notes', r => r.missed)}${(att.tg.some(t => t[4]) || att.tg.some(t => t[5])) && !wait ? row(att.tg.some(t => t[5]) ? (att.tg.some(t => t[4]) ? 'Length or dynamics wrong' : 'Dynamics wrong') : 'Note length wrong', r => r.artBad) : ''}
     </tbody></table></section>
     <section class="card f1 wt" aria-label="What to work on"><h2 class="h17">What to work on</h2>${work}</section></div>`;
   $('r-retry').onclick = () => { if (ex) { loadExercise(ex, { bpm: att.bpm, mode: att.mode }); prac.hands = att.hands; location.hash = '#practice'; } };
@@ -198,10 +198,10 @@ function rpFrame(now) {
   const lo = Math.min(...ps, ...ts, 48) - 3, hi = Math.max(...ps, ...ts, 76) + 3;
   const pos = rp.t / mpb;
   const played = a.pl.map(p => ({ p: p[0], h: p[1], s: p[2] / mpb, l: ((p[3] || p[2] + 200) - p[2]) / mpb, bad: p[4] < 0, muted: p[1] === 'L' ? rp.muteL : rp.muteR, tag: p[4] < 0 ? '×' : a.mode !== 'Wait' && Math.abs(p[5]) > 40 ? (p[5] > 0 ? '+' : '−') + Math.abs(p[5]) : '' }));
-  drawTrack($('rtrack'), { lo, hi }, { kind: 'replay', pos, span: Math.max(4, 3.5 * a.bpm / 60), targets: a.tg.map(t => ({ p: t[0], h: t[1], s: t[2], l: t[3] })), played, bpb: a.bpb || 4 });
+  drawTrack($('rtrack'), { lo, hi }, { kind: 'replay', pos, span: Math.max(4, 3.5 * a.bpm / 60), targets: a.tg.map(t => ({ p: t[0], h: t[1], s: t[2], l: t[3] })), played, split: a.split || 60, bpb: a.bpb || 4 });
   const st = new Map(); a.pl.forEach(p => { if (p[2] <= rp.t && rp.t < (p[3] || p[2] + 200)) st.set(p[0], p[4] < 0 ? 'bad' : p[1]); });
   const glow = new Map(); a.tg.forEach(t => { if (t[2] >= pos && t[2] <= pos + 1) glow.set(t[0], t[1]); });
-  drawKeyboard($('rkb'), lo, hi, st, glow, { letters: false, names: settings.names, split: true });
+  drawKeyboard($('rkb'), lo, hi, st, glow, { letters: false, names: settings.names, split: a.split || 60 });
 }
 
 // ---------- progress ----------
@@ -284,7 +284,7 @@ function renderProgress() {
 let calib = null;
 function renderOcts() { const f = (b, o) => noteName(b + o * 12) + ' to ' + noteName(b + o * 12 + (b === 48 ? 11 : 16)); $('s-loct').textContent = f(48, oct.L); $('s-roct').textContent = f(60, oct.R); }
 function renderSetup() {
-  renderOcts(); updateRollover();
+  renderOcts(); updateRollover(); renderMidiCard();
   $('s-lat').textContent = settings.latency + ' ms';
   $('s-datanote').textContent = `${attempts.length} attempt${attempts.length === 1 ? '' : 's'} saved${storageOK ? '' : ' (this viewer could not open storage, so they last only until you close the page)'}.`;
 }
@@ -313,7 +313,7 @@ function finishCalib() {
   $('s-lat').textContent = settings.latency + ' ms';
   $('s-latnote').textContent = `Measured ${v} ms from ${offs.length} taps, with a spread of ±${Math.round(sdev(offs))} ms. This is now subtracted from every note.`;
 }
-$('s-midi').onclick = () => connectMidi();
+$('s-midi').onclick = () => connectMidi(false);
 function backupJSON() { return JSON.stringify({ app: 'twohands', v: 1, exported: new Date().toISOString(), settings, attempts }); }
 $('s-export').onclick = async () => {
   const name = 'two-hands-backup-' + dayKey(Date.now()) + '.json';
@@ -338,6 +338,7 @@ $('s-wipeyes').onclick = async () => { await wipeAttempts(); $('s-wipeconfirm').
 (async () => {
   await loadAttempts();
   renderInputStat();
+  if (settings.midiAuto && navigator.requestMIDIAccess) connectMidi(true);
   go();
   requestAnimationFrame(frame);
 })();

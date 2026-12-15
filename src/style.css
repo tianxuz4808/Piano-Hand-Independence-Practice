@@ -176,3 +176,6 @@ main.wide{max-width:1440px}main.mid{max-width:1240px;padding-top:28px}
 .confirm[hidden]{display:none}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#262B36;color:var(--ink);padding:10px 16px;border-radius:10px;font-size:14px;font-weight:600;z-index:9;box-shadow:0 8px 30px rgba(0,0,0,.4)}
 @media(max-width:700px){.top,main{padding-left:16px;padding-right:16px}.inputstat{margin-left:0}.hand{max-width:none}.bigstat{grid-template-columns:auto 1fr}}
+.inputstat.on .dot{background:#3DD68C;box-shadow:0 0 0 3px rgba(61,214,140,.2)}
+.sel{background:#0F1115;color:var(--ink);border:1px solid var(--line2);border-radius:8px;min-height:36px;padding:0 8px;font-size:14px;max-width:100%}
+#s-midiopts input[type=range]{width:100%}
