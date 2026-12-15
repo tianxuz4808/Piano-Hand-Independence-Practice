@@ -1517,8 +1517,11 @@ function renderLibrary() {
   const rec = recommend(3);
   $('l-recwhy').textContent = level ? `3 to 8 points above your level of ${level}, aimed at your weakest skill: ${FACTOR_SHORT[weak]}` : 'Start here. Pass an exercise with 85 or more and these move up with you.';
   $('l-rec').innerHTML = rec.map(e => `<button type="button" class="rec" data-play="${esc(e.id)}"><span class="dbadge">${e.d}</span><span class="stack4"><span class="fam">${esc(e.family)}</span><span style="font-size:15px;font-weight:600;line-height:1.3">${esc(exTitle(e))}</span></span></button>`).join('');
-  const shown = EXERCISES.filter(e => (fam === 'All' || e.family === fam) && Math.abs(e.d - t) <= 12).sort((a, b) => Math.abs(a.d - t) - Math.abs(b.d - t) || a.d - b.d);
-  $('l-count').textContent = `${shown.length} exercise${shown.length === 1 ? '' : 's'} within 12 points of ${t}`;
+  // All: exercises near the target difficulty. One family: every exercise in it, easiest first, so nothing is hidden by the slider.
+  const shown = fam === 'All'
+    ? EXERCISES.filter(e => Math.abs(e.d - t) <= 12).sort((a, b) => Math.abs(a.d - t) - Math.abs(b.d - t) || a.d - b.d)
+    : EXERCISES.filter(e => e.family === fam).sort((a, b) => a.d - b.d || a.title.localeCompare(b.title));
+  $('l-count').textContent = fam === 'All' ? `${shown.length} exercise${shown.length === 1 ? '' : 's'} within 12 points of ${t}` : `All ${shown.length} in ${fam}, easiest first`;
   $('l-list').innerHTML = shown.length ? shown.map(exCard).join('') : '<p class="empty">Nothing in this family near that difficulty. Move the slider or pick All.</p>';
   wirePlay($('l-rec')); wirePlay($('l-list'));
 }
