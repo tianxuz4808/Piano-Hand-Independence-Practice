@@ -46,9 +46,17 @@ Other controls:
 - `Space`: start, pause or resume
 - `Esc`: stop without saving
 
+## Sheet music
+
+The practice screen shows each exercise as a grand staff laid out like a printed page. A cursor steps through it in time; when it reaches the last system on screen the page turns so that system moves to the top. Notes are coloured by hand (blue left, amber right), dim once you play them, turn red when missed, and a red × marks a wrong key at the pitch you hit. Loop bars are shaded and bracketed.
+
+Falling note blocks are off by default. Tick **Note blocks** under the keyboard to show a short lane of the next two beats above the keys.
+
+The staff is engraved with [VexFlow](https://github.com/vexflow/vexflow) 5 (MIT, with the Bravura font under the SIL Open Font License), kept in `vendor/` and inlined into `index.html` by `build.py`. `src/notation.js` turns the exercise note lists into bars, voices, rests, ties and tuplets; `src/score.js` lays the bars out into systems and drives the cursor and note colours.
+
 ## Practice modes
 
-- **Wait**: the track pauses until you play the right notes.
+- **Wait**: the cursor stops until you play the right notes, which pulse on the staff.
 - **Loop**: the bars you pick repeat until you stop.
 - **Play**: notes keep moving; the attempt is scored and saved.
 

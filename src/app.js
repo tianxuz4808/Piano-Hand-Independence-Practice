@@ -105,18 +105,22 @@ $('p-faster').onclick = () => { prac.bpm = Math.min(220, prac.bpm + 4); stopSess
 $('p-loopa').onchange = e => { prac.loopA = +e.target.value; if (prac.loopB < prac.loopA) { prac.loopB = prac.loopA; $('p-loopb').value = prac.loopB; } stopSession(); };
 $('p-loopb').onchange = e => { prac.loopB = +e.target.value; if (prac.loopA > prac.loopB) { prac.loopA = prac.loopB; $('p-loopa').value = prac.loopA; } stopSession(); };
 $('p-loopstep').onchange = e => { prac.loopStep = e.target.checked; };
-$('p-run').onclick = () => toggleRun();
+$('p-run').onclick = () => { prac.listen = false; toggleRun(); };
+$('p-listen').onclick = () => { if (sess && sess.status !== 'done') { stopSession(); return; } prac.listen = true; toggleRun(); };
 [['o-metro', 'metro'], ['o-names', 'names'], ['o-88', 'all88'], ['o-letters', 'letters']].forEach(([id, k]) => { $(id).checked = !!settings[k]; $(id).onchange = e => { settings[k] = e.target.checked; saveSettings(); }; });
+$('o-blocks').checked = !!settings.blocks; $('trackwrap').hidden = !settings.blocks;
+$('o-blocks').onchange = e => { settings.blocks = e.target.checked; saveSettings(); $('trackwrap').hidden = !settings.blocks; };
+scoreFonts();
 
 // ---------- session ----------
 function newSession() {
-  const ex = curEx, bpm = prac.bpm, mpb = 60000 / bpm, act = handsActive(prac.hands), mode = prac.mode, B = ex.bpb || 4;
+  const ex = curEx, bpm = prac.bpm, mpb = 60000 / bpm, listen = !!prac.listen, act = listen ? [] : handsActive(prac.hands), mode = listen && prac.mode === 'Wait' ? 'Play' : prac.mode, B = ex.bpb || 4;
   const lo = mode === 'Loop' ? prac.loopA * B : 0;
   const end = Math.max(...ex.notes.map(n => n.s + n.l));
   const hi = mode === 'Loop' ? (prac.loopB + 1) * B : end;
   const targets = ex.notes.map((n, i) => Object.assign({}, n, { i, active: act.includes(n.h), hit: false, miss: false }))
     .filter(t => mode !== 'Loop' || (t.s >= lo - 1e-6 && t.s < hi - 1e-6));
-  const s = { ex, bpm, mpb, mode, hands: prac.hands, act, targets, lo, hi, bpb: B, sc: winScale(bpm), status: 'countin',
+  const s = { ex, bpm, mpb, mode, listen, hands: prac.hands, act, targets, lo, hi, bpb: B, sc: winScale(bpm), status: 'countin',
     pos: lo - B, t0: performance.now() + B * mpb - lo * mpb, lastFrame: performance.now(), schedBeat: lo - B - 1e-6, autoBeat: lo - B - 1e-6,
     played: [], passPlayed: [], passes: [], live: { L: liveBlank(), R: liveBlank() }, realStart: 0, activeMs: 0, lastClickBeat: lo - B - 1 };
   return s;
@@ -139,10 +143,14 @@ function resumeSession() {
   s.lastFrame = now; s.status = s.pos < s.lo ? 'countin' : 'running';
 }
 function stopSession() { if (sess) { Audio.allOff(); sess = null; } renderRunButton(); renderOverlay(); renderHandPanels(true); }
-function renderRunButton() { $('p-run').textContent = !sess || sess.status === 'done' ? 'Start' : sess.status === 'paused' ? 'Resume' : 'Pause'; }
+function renderRunButton() {
+  const on = sess && sess.status !== 'done', li = on && sess.listen;
+  $('p-run').textContent = !on ? 'Start' : li ? 'Start' : sess.status === 'paused' ? 'Resume' : 'Pause'; $('p-run').disabled = !!li;
+  $('p-listen').textContent = li ? 'Stop listening' : 'Listen'; $('p-listen').disabled = !!on && !li;
+}
 function renderOverlay() {
   const o = $('p-overlay');
-  if (!sess) { o.hidden = false; o.innerHTML = `<div>Press <b>Space</b> or <b>Start</b> to begin. One bar of count-in comes first.</div><div class="small muted">${prac.mode === 'Wait' ? 'Wait mode: the track stops until you play the right notes.' : prac.mode === 'Loop' ? 'Loop mode: the bars you picked repeat until you stop.' : 'Play mode: notes keep moving, and this attempt is scored and saved.'}${prac.hands !== 'Both' ? ' The other hand is played for you.' : ''}</div>`; return; }
+  if (!sess) { o.hidden = false; o.innerHTML = `<div>Press <b>Space</b> or <b>Start</b> to begin. One bar of count-in comes first. <b>Listen</b> plays both hands for you.</div><div class="small muted">${prac.mode === 'Wait' ? 'Wait mode: the cursor stops until you play the right notes.' : prac.mode === 'Loop' ? 'Loop mode: the bars you picked repeat until you stop.' : 'Play mode: notes keep moving, and this attempt is scored and saved.'}${prac.hands !== 'Both' ? ' The other hand is played for you.' : ''}</div>`; return; }
   if (sess.status === 'paused') { o.hidden = false; o.innerHTML = '<div>Paused. Press <b>Space</b> to resume from the bar before, or <b>Esc</b> to stop without saving.</div>'; return; }
   if (sess.status === 'countin') { o.hidden = false; o.innerHTML = `<div class="count">${Math.max(1, Math.ceil(sess.lo - sess.pos))}</div>`; return; }
   o.hidden = true;
@@ -266,9 +274,12 @@ function sessFrame(now) {
     if (np > gate) np = Math.max(prev, gate);
     s.pos = np;
     if (prev < s.lo) { for (let b = Math.floor(prev) + 1; b <= Math.floor(np) && b <= s.lo; b++) if (b < s.lo && b > s.lastClickBeat) { Audio.click(Audio.at(now), b % s.bpb === 0); s.lastClickBeat = b; } }
-    // auto-played hand
-    for (const t of s.targets) if (!t.active && t.s > s.autoBeat && t.s <= s.pos) Audio.noteOn(t.p, null, null, 0.55, t.l * s.mpb / 1000 * 0.95);
-    s.autoBeat = s.pos;
+    // auto-played hand: a note sounds together with the notes you owe on the same beat, so it waits
+    // for them, and it is held until the cursor reaches its end, however long you take
+    const upTo = open.length ? Math.min(s.pos, gate - 1e-6) : s.pos;
+    for (const t of s.targets) if (!t.active && t.s > s.autoBeat && t.s <= upTo) Audio.noteOn(t.p, 'auto' + t.i, null, 0.55);
+    for (const t of s.targets) if (!t.active && t.s <= s.autoBeat && t.s + t.l * 0.95 <= s.pos) Audio.noteOff('auto' + t.i);
+    s.autoBeat = Math.max(s.autoBeat, upTo);
     if (!open.length && s.pos >= s.hi) return finishSession();
   } else {
     s.pos = (now - s.t0) / s.mpb;
@@ -298,7 +309,7 @@ function loopWrap(now) {
   s.passes.push({ score: r.score, bpm: s.bpm, clean });
   $('p-passes').innerHTML = s.passes.slice(-8).map((p, i) => `<span title="${p.bpm} BPM">Pass ${s.passes.length - Math.min(8, s.passes.length) + i + 1}: ${p.score ?? '–'}${p.clean ? ' ✓' : ''}</span>`).join('');
   const over = s.pos - s.hi;
-  if (clean && prac.loopStep) { s.bpm = Math.min(240, Math.round(s.bpm * 1.05)); s.mpb = 60000 / s.bpm; s.sc = winScale(s.bpm); prac.bpm = s.bpm; $('p-bpm').textContent = s.bpm + ' BPM'; toast(`Clean pass. Tempo up to ${s.bpm} BPM`); }
+  if (clean && prac.loopStep && !s.listen) { s.bpm = Math.min(240, Math.round(s.bpm * 1.05)); s.mpb = 60000 / s.bpm; s.sc = winScale(s.bpm); prac.bpm = s.bpm; $('p-bpm').textContent = s.bpm + ' BPM'; toast(`Clean pass. Tempo up to ${s.bpm} BPM`); }
   s.targets.forEach(t => { t.hit = false; t.miss = false; });
   s.played = []; s.live = { L: liveBlank(), R: liveBlank() };
   s.t0 = now - (s.lo + over) * s.mpb; s.pos = s.lo + over; s.schedBeat = s.lo - 1e-6 + 0; s.autoBeat = s.lo - 1e-6;
@@ -308,6 +319,7 @@ function loopWrap(now) {
 }
 async function finishSession() {
   const s = sess; s.status = 'done'; Audio.allOff();
+  if (s.listen) { sess = null; prac.listen = false; renderRunButton(); renderOverlay(); return; }
   const endRel = Math.round(s.hi * s.mpb);
   s.played.forEach(p => { if (p[3] == null) p[3] = Math.max(p[2] + 10, endRel); });
   const f = factorsAt(s.ex, s.bpm);
@@ -348,7 +360,7 @@ function release(p, tp, idx) {
 const isTyping = t => t && t.closest && t.closest('input[type=text],input[type=number],textarea,select,[contenteditable]');
 window.addEventListener('keydown', e => {
   if (isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
-  if (e.code === 'Space') { e.preventDefault(); if (e.repeat) return; if (calib) return calibTap(evTime(e)); if (route === 'practice') toggleRun(); else if (route === 'replay') rpToggle(); return; }
+  if (e.code === 'Space') { e.preventDefault(); if (e.repeat) return; if (calib) return calibTap(evTime(e)); if (route === 'practice') { if (sess && sess.listen) stopSession(); else { prac.listen = false; toggleRun(); } } else if (route === 'replay') rpToggle(); return; }
   if (e.code === 'Escape') { if (route === 'practice' && sess) { stopSession(); toast('Stopped. Nothing was saved.'); } return; }
   if (e.code.startsWith('Arrow')) {
     if (e.target && e.target.type === 'range') return;
@@ -507,8 +519,12 @@ function frame(now) {
         if (!t.active && s && t.s <= pos && pos < t.s + t.l && !states.has(t.p)) states.set(t.p, t.h);
       }
       const bpm = s ? s.bpm : prac.bpm;
-      practiceKG = drawTrack($('track'), { lo, hi }, { kind: 'play', pos, span: Math.max(4, 3 * bpm / 60), targets, split: sp, bpb: ex.bpb || 4, loop: prac.mode === 'Loop' ? [prac.loopA * (ex.bpb || 4), (prac.loopB + 1) * (ex.bpb || 4)] : null });
-      drawKeyboard($('kb'), lo, hi, states, glow, { letters: settings.letters && !mm, names: settings.names, split: sp });
+      const loopR = prac.mode === 'Loop' ? [prac.loopA * (ex.bpb || 4), (prac.loopB + 1) * (ex.bpb || 4)] : null;
+      if (settings.blocks) drawTrack($('track'), { lo, hi }, { kind: 'play', pos, span: Math.max(2, 2 * bpm / 60), targets, split: sp, bpb: ex.bpb || 4, loop: loopR });
+      practiceKG = drawKeyboard($('kb'), lo, hi, states, glow, { letters: settings.letters && !mm, names: settings.names, split: sp });
+      scoreBuild(ex, s ? s.hands : prac.hands);
+      scoreLoop(loopR ? loopR[0] : null, loopR ? loopR[1] : null);
+      scoreFrame(s, pos, targets);
       const bars = ex.bars, B = ex.bpb || 4, cur = clamp(Math.floor(Math.max(0, pos) / B) + 1, 1, bars);
       $('p-bar').textContent = `Bar ${cur} of ${bars}`; $('p-barfill').style.width = clamp(Math.max(0, pos) / (bars * B) * 100, 0, 100) + '%';
       renderHandPanels(false);
