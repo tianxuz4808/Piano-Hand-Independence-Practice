@@ -1,3 +1,5 @@
+import { isBlack, noteName, clamp } from './music.js';
+
 // ---------- keyboard geometry and drawing ----------
 const COL = { L: '#4C8DFF', R: '#D9851A', bad: '#E5484D', grey: '#7D8698', Lnext: '#D3E2FF', Rnext: '#F6DDB8', LnextB: '#2B3F66', RnextB: '#5C3F18' };
 function snapWhite(m, dir) { while (isBlack(m)) m += dir; return m; }
@@ -162,3 +164,5 @@ function drawTrack(cv, g, view) {
   c.fillStyle = '#E7E9EE'; c.fillRect(0, hitY, W, 3);
   return kg;
 }
+
+export { COL, geom, drawKeyboard, LCODES, RCODES, HOME, oct, lbase, rbase, codeToNote, letterMap, winScale, grade, GPTS, gradeLabel, fmtMs, sdev, mean, evenScore, handsActive, analyze, perBar, stars, drawTrack };

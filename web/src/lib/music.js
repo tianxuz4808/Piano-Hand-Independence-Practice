@@ -1,3 +1,6 @@
+// Exercise library, music helpers and the difficulty model.
+// Ported verbatim from the original src/data.js.
+
 // ---------- music helpers ----------
 const NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const isBlack = m => [1,3,6,8,10].includes(((m % 12) + 12) % 12);
@@ -314,3 +317,5 @@ for (const d of DEFS) {
 }
 EXERCISES.sort((a, b) => a.d - b.d || a.title.localeCompare(b.title));
 const EXBYID = Object.fromEntries(EXERCISES.map(e => [e.id, e]));
+
+export { NAMES, isBlack, noteName, clamp, FACTORS, FACTOR_SHORT, WEIGHTS, band, FAMILIES, EXERCISES, EXBYID, scoreD, factorsAt, diffAt };

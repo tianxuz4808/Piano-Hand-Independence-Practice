@@ -1,3 +1,5 @@
+import { toast } from './util.js';
+
 // ---------- storage: settings in localStorage, attempts in IndexedDB ----------
 const SKEY = 'twohands.settings.v1';
 const DEFAULT_SETTINGS = { latency: 0, metro: true, names: false, all88: false, letters: true, maxHeld: 0, lastEx: null, hands: 'Both', mode: 'Play', speed: 1, libTarget: null, libFamily: 'All' };
@@ -43,3 +45,5 @@ async function importAttempts(list) {
   for (const a of list) { if (!a || typeof a.id !== 'string' || have.has(a.id) || typeof a.at !== 'number') continue; attempts.push(a); n++; try { await DB.put(a); } catch (e) {} }
   attempts.sort((a, b) => a.at - b.at); return n;
 }
+
+export { SKEY, DEFAULT_SETTINGS, settings, saveSettings, attempts, storageOK, loadAttempts, saveAttempt, wipeAttempts, importAttempts };

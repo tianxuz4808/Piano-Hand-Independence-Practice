@@ -4,16 +4,17 @@ A browser-based trainer for piano hand independence. It shows an on-screen keybo
 
 ## Run it
 
-No install or server is needed. Open `index.html` in a desktop browser (Chrome, Edge or Firefox).
-
-To serve it locally instead:
+You need [Go](https://go.dev/dl/) 1.24 or later. The built app is committed, so no Node install is needed to run it:
 
 ```sh
-python3 -m http.server 8000
+cd server
+go run .
 # then open http://localhost:8000
 ```
 
-A MIDI keyboard works in browsers with Web MIDI (Chrome, Edge, Firefox; not Safari). Connect it from the Setup screen.
+Use `-addr :9000` (or set `PORT`) to pick another port. `go build` makes a single `twohands` binary with the whole app embedded in it.
+
+Use a desktop browser (Chrome, Edge or Firefox). A MIDI keyboard works in browsers with Web MIDI (Chrome, Edge, Firefox; not Safari). Connect it from the Setup screen.
 
 ## Computer keyboard mapping
 
@@ -48,25 +49,55 @@ Settings live in `localStorage`, and attempts are stored in IndexedDB in your br
 ## Project layout
 
 ```
-index.html      the built app: one self-contained file, ready to open
-build.py        rebuilds index.html from src/
-src/
-  shell.html    page markup (CSS and JS are inlined at /*CSS*/ and /*JS*/)
-  style.css     styles
-  data.js       exercise and song library
-  audio.js      sound
-  store.js      settings and saved attempts
-  engine.js     keyboard drawing, input mapping, timing and scoring
-  app.js        app state, practice sessions, MIDI and key handling
-  views.js      screens: library, practice, progress, replay, setup
+web/                 the frontend: React, built with Vite
+  index.html         page shell
+  src/
+    main.jsx         starts React and the practice engine
+    App.jsx          header, navigation and the current screen
+    style.css        styles
+    lib/
+      music.js       exercise and song library, difficulty model
+      audio.js       sound
+      store.js       settings and saved attempts
+      engine.js      keyboard drawing, input mapping, timing and scoring
+      learner.js     your level, skills and recommendations
+      util.js        formatting helpers and toasts
+    app/
+      controller.js  app state, practice sessions, MIDI and key handling, frame loop
+      replay.js      replay transport and drawing
+      bus.js         tells React when the engine's state changes
+    views/           screens: practice, library, results, replay, progress, setup
+server/              the Go server
+  main.go            serves the built app, embedded in the binary
+  dist/              the built frontend (generated; committed)
+Makefile             shortcuts: make run, make build, make dev, make test
 ```
+
+The practice engine runs outside React, in a `requestAnimationFrame` loop and global key handlers, so note timing never waits on a render. It keeps its state in plain objects and calls `bump()` when something on screen should change; the screens are React components that render from that state.
 
 ## Editing
 
-Change files in `src/`, then rebuild:
+For a dev server with hot reload (needs Node 20 or later):
 
 ```sh
-python3 build.py
+cd web
+npm install
+npm run dev
+# then open http://localhost:5173
 ```
 
-This writes a fresh `index.html`. Commit both the source and the rebuilt file.
+When you are done, rebuild the frontend into the Go server:
+
+```sh
+cd web
+npm run build
+```
+
+This writes a fresh `server/dist/`. Commit both the source and the rebuilt files, so the app runs from a fresh clone with `go run .` alone.
+
+Server tests:
+
+```sh
+cd server
+go test ./...
+```

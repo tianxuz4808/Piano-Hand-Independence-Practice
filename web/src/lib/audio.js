@@ -58,3 +58,5 @@ const Audio = (() => {
   }
   return { ensure, at, noteOn, noteOff, allOff, click, now: () => (ctx ? ctx.currentTime : 0) };
 })();
+
+export { Audio };
