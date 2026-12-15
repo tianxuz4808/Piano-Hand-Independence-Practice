@@ -1,0 +1,316 @@
+// ---------- music helpers ----------
+const NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const isBlack = m => [1,3,6,8,10].includes(((m % 12) + 12) % 12);
+const noteName = m => NAMES[m % 12] + (Math.floor(m / 12) - 1);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const FACTORS = ['Rhythmic independence','Coordination of onsets','Articulation contrast','Pitch movement','Tempo','Dynamics contrast'];
+const FACTOR_SHORT = ['rhythm','coordination','articulation','pitch movement','tempo','dynamics'];
+const WEIGHTS = [0.25,0.20,0.15,0.15,0.15,0.10];
+const band = d => d <= 33 ? 'Easy' : d <= 66 ? 'Medium' : 'Hard';
+const FAMILIES = ['Hold and move','Mirror and parallel','Melody over drone','Alberti and broken chords','Off-beat and syncopation','Articulation split','Polyrhythms','Songs'];
+
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+// note builders: n(pitch or [pitches], hand, start, length, art)
+function N(out, p, h, s, l, a) { (Array.isArray(p) ? p : [p]).forEach(q => out.push(a ? { p: q, h, s, l, a } : { p: q, h, s, l })); }
+// play a list of [pitch(es), length] sequentially from start
+function line(out, h, start, items, art, gate) {
+  let s = start;
+  for (const [p, l] of items) { if (p !== null) N(out, p, h, s, gate ? l * gate : l, art); s += l; }
+  return s;
+}
+const q = (ps, l = 1) => ps.map(p => [p, l]);
+
+// C major pitch sets
+const LH = { C: 48, D: 50, E: 52, F: 53, G: 55, A: 57, B: 59 };
+const RH = { C: 60, D: 62, E: 64, F: 65, G: 67, A: 69, B: 71, C5: 72, D5: 74, E5: 76 };
+const RHSCALE = [60,62,64,65,67,69,71,72,74,76];
+
+function walk(r, n, lo, hi, maxStep) { // stepwise random melody in RHSCALE index space
+  const out = []; let i = lo + Math.floor(r() * (hi - lo + 1));
+  for (let k = 0; k < n; k++) { out.push(RHSCALE[i]); let st = Math.round((r() * 2 - 1) * maxStep); if (st === 0) st = r() < .5 ? -1 : 1; i = clamp(i + st, lo, hi); }
+  return out;
+}
+
+// ---------- exercise definitions ----------
+// each def: id, family, title, bpm, bars, r (rhythm), c (coordination), a (articulation), release (score note length), build(out)
+const DEFS = [];
+const def = (o) => DEFS.push(o);
+
+// Hold and move
+def({ id: 'hold-1', family: 'Hold and move', title: 'Held bass note, right-hand five-finger walk', bpm: 60, bars: 4, r: 0.5, c: 1.5, a: 0, build(o) {
+  for (let b = 0; b < 4; b++) N(o, LH.C, 'L', b * 4, 4);
+  line(o, 'R', 0, q([60,62,64,65, 67,65,64,62, 60,62,64,65]).concat([[67,1],[65,1],[64,1],[62,1]]));
+}});
+def({ id: 'hold-2', family: 'Hold and move', title: 'Held treble note, left-hand five-finger walk', bpm: 64, bars: 4, r: 0.5, c: 1.5, a: 0, build(o) {
+  for (let b = 0; b < 4; b++) N(o, RH.E, 'R', b * 4, 4);
+  line(o, 'L', 0, q([48,50,52,53, 55,53,52,50, 48,50,52,53, 55,53,52,48]));
+}});
+def({ id: 'hold-3', family: 'Hold and move', title: 'Held fifth under a stepwise tune', bpm: 70, bars: 4, r: 1, c: 2, a: 0, build(o) {
+  for (let b = 0; b < 4; b++) N(o, [LH.C, LH.G], 'L', b * 4, 4);
+  const r = rng(3); line(o, 'R', 0, q(walk(r, 15, 0, 4, 1)).concat([[60,1]]));
+}});
+def({ id: 'hold-4', family: 'Hold and move', title: 'Take turns: one hand holds, the other walks', bpm: 72, bars: 8, r: 1.5, c: 3.5, a: 0, build(o) {
+  for (let b = 0; b < 8; b++) {
+    if (b % 2 === 0) { N(o, LH.C, 'L', b * 4, 4); line(o, 'R', b * 4, q(b % 4 ? [67,65,64,62] : [60,62,64,65])); }
+    else { N(o, b % 4 === 1 ? RH.G : RH.C, 'R', b * 4, 4); line(o, 'L', b * 4, q(b % 4 === 1 ? [55,53,52,50] : [48,50,52,55])); }
+  }
+}});
+def({ id: 'hold-5', family: 'Hold and move', title: 'Half-note bass, eighth-note right hand', bpm: 76, bars: 4, r: 2.5, c: 3, a: 0, build(o) {
+  const bass = [48,55,53,48,50,55,55,48];
+  bass.forEach((p, i) => N(o, p, 'L', i * 2, 2));
+  const r = rng(5); line(o, 'R', 0, q(walk(r, 31, 0, 5, 1), 0.5).concat([[60,0.5]]));
+}});
+
+// Mirror and parallel
+def({ id: 'mirror-1', family: 'Mirror and parallel', title: 'Parallel five-finger scales', bpm: 60, bars: 4, r: 0, c: 0.5, a: 0, build(o) {
+  const up = [0,1,2,3,4,3,2,1,0,1,2,3,4,3,2,0], L = [48,50,52,53,55], R = [60,62,64,65,67];
+  line(o, 'L', 0, q(up.map(i => L[i]))); line(o, 'R', 0, q(up.map(i => R[i])));
+}});
+def({ id: 'mirror-2', family: 'Mirror and parallel', title: 'Contrary motion, five-finger position', bpm: 64, bars: 4, r: 0, c: 2, a: 0, build(o) {
+  const R = [60,62,64,65,67,65,64,62, 60,62,64,65,67,65,64,62], L = [59,57,55,53,52,53,55,57, 59,57,55,53,52,53,55,57];
+  line(o, 'R', 0, q(R)); line(o, 'L', 0, q(L));
+}});
+def({ id: 'mirror-3', family: 'Mirror and parallel', title: 'Parallel scale in eighth notes', bpm: 72, bars: 4, r: 0, c: 1, a: 0, build(o) {
+  const L = [48,50,52,53,55,57,59], R = [60,62,64,65,67,69,71];
+  const idx = []; for (let k = 0; k < 32; k++) { const m = k % 12; idx.push(m < 7 ? m : 12 - m); }
+  line(o, 'L', 0, q(idx.map(i => L[i]), 0.5)); line(o, 'R', 0, q(idx.map(i => R[i]), 0.5));
+}});
+def({ id: 'mirror-4', family: 'Mirror and parallel', title: 'Contrary motion in eighth notes', bpm: 80, bars: 4, r: 0, c: 2.5, a: 0, build(o) {
+  const R = [], L = []; for (let k = 0; k < 32; k++) { const m = k % 8, i = m < 5 ? m : 8 - m; R.push([60,62,64,65,67][i]); L.push([59,57,55,53,52][i]); }
+  line(o, 'R', 0, q(R, 0.5)); line(o, 'L', 0, q(L, 0.5));
+}});
+def({ id: 'mirror-5', family: 'Mirror and parallel', title: 'Same scale, right hand one beat behind', bpm: 66, bars: 5, r: 3, c: 4, a: 0, build(o) {
+  const up = [0,1,2,3,4,3,2,1,0,1,2,3,4,3,2,0], L = [48,50,52,53,55], R = [60,62,64,65,67];
+  line(o, 'L', 0, q(up.map(i => L[i]))); line(o, 'R', 1, q(up.map(i => R[i])));
+}});
+
+// Melody over drone
+const ODE = [[64,1],[64,1],[65,1],[67,1],[67,1],[65,1],[64,1],[62,1],[60,1],[60,1],[62,1],[64,1],[64,1.5],[62,0.5],[62,2],
+             [64,1],[64,1],[65,1],[67,1],[67,1],[65,1],[64,1],[62,1],[60,1],[60,1],[62,1],[64,1],[62,1.5],[60,0.5],[60,2]];
+def({ id: 'drone-1', family: 'Melody over drone', title: 'Drone fifths under Ode to Joy', bpm: 72, bars: 8, r: 2, c: 3, a: 0, build(o) {
+  for (let b = 0; b < 8; b++) N(o, [LH.C, LH.G], 'L', b * 4, 4);
+  line(o, 'R', 0, ODE);
+}});
+def({ id: 'drone-2', family: 'Melody over drone', title: 'Pulsing drone on beats 1 and 3', bpm: 76, bars: 4, r: 3, c: 3.5, a: 0, build(o) {
+  for (let b = 0; b < 8; b++) N(o, [LH.C, LH.G], 'L', b * 2, 2);
+  const r = rng(11); const m = walk(r, 22, 0, 5, 2); const items = [];
+  m.forEach((p, i) => items.push([p, i % 3 === 2 ? 1 : 0.5])); let len = items.reduce((s, x) => s + x[1], 0);
+  while (len > 16) { len -= items.pop()[1]; } if (len < 16) items.push([60, 16 - len]);
+  line(o, 'R', 0, items);
+}});
+def({ id: 'drone-3', family: 'Melody over drone', title: 'Quarter-note drone, long-note melody', bpm: 80, bars: 4, r: 3.5, c: 4.5, a: 0, build(o) {
+  for (let k = 0; k < 16; k++) N(o, [LH.C, LH.G], 'L', k, 1);
+  line(o, 'R', 0, [[64,3],[65,1],[67,2],[69,2],[67,1.5],[65,0.5],[64,2],[62,3],[60,1]]);
+}});
+def({ id: 'drone-4', family: 'Melody over drone', title: 'Moving drone, melody in steps', bpm: 84, bars: 4, r: 3.5, c: 4.5, a: 0, build(o) {
+  const th = [[48,52],[50,53],[52,55],[53,57],[52,55],[50,53],[48,52],[48,52]];
+  th.forEach((p, i) => N(o, p, 'L', i * 2, 2));
+  const r = rng(17); line(o, 'R', 0, q(walk(r, 15, 2, 7, 2)).concat([[72,1]]));
+}});
+
+// Alberti and broken chords
+const ALB = { C: [48,55,52,55], F: [48,57,53,57], G: [50,59,55,59], Am: [48,57,52,57] };
+function alberti(o, prog, start, unit = 0.5) { let s = start; for (const ch of prog) { for (let rep = 0; rep < 2; rep++) for (const p of ALB[ch]) { N(o, p, 'L', s, unit); s += unit; } } return s; }
+def({ id: 'alb-1', family: 'Alberti and broken chords', title: 'Alberti bass, whole-note melody', bpm: 60, bars: 4, r: 3, c: 3.5, a: 0, build(o) {
+  alberti(o, ['C','F','G','C'], 0); line(o, 'R', 0, [[64,4],[65,4],[62,4],[60,4]]);
+}});
+def({ id: 'alb-2', family: 'Alberti and broken chords', title: 'Alberti bass under half notes', bpm: 66, bars: 4, r: 3.5, c: 4, a: 0, build(o) {
+  alberti(o, ['C','Am','F','G'], 0); line(o, 'R', 0, [[67,2],[64,2],[69,2],[64,2],[65,2],[69,2],[67,2],[62,2]]);
+}});
+def({ id: 'alb-3', family: 'Alberti and broken chords', title: 'Alberti bass under a quarter-note tune', bpm: 72, bars: 4, r: 4, c: 4.5, a: 0, build(o) {
+  alberti(o, ['C','F','G','C'], 0); line(o, 'R', 0, q([64,65,67,64, 65,69,72,69, 71,67,74,71, 72,67,64,60]));
+}});
+def({ id: 'alb-4', family: 'Alberti and broken chords', title: 'Broken chords, melody with leaps', bpm: 80, bars: 4, r: 4.5, c: 5, a: 0, build(o) {
+  alberti(o, ['C','Am','G','C'], 0); line(o, 'R', 0, [[72,1],[64,1],[67,2],[69,1],[60,1],[72,2],[71,1],[62,1],[74,1],[67,1],[72,2],[60,2]]);
+}});
+def({ id: 'alb-5', family: 'Alberti and broken chords', title: 'Alberti bass with a busy melody', bpm: 92, bars: 4, r: 5, c: 5.5, a: 0, build(o) {
+  alberti(o, ['C','F','G','C'], 0);
+  line(o, 'R', 0, [[64,0.5],[65,0.5],[67,1],[64,1],[60,1],[65,0.5],[67,0.5],[69,1],[72,1],[69,1],[71,0.5],[72,0.5],[74,1],[67,1],[71,1],[72,1],[67,1],[64,1],[60,1]]);
+}});
+
+// Off-beat and syncopation
+def({ id: 'off-1', family: 'Off-beat and syncopation', title: 'Steady bass, off-beat chord tone', bpm: 66, bars: 4, r: 5.5, c: 5.5, a: 0, build(o) {
+  for (let k = 0; k < 16; k++) { N(o, k % 2 ? LH.G : LH.C, 'L', k, 1); N(o, k % 2 ? RH.G : RH.E, 'R', k + 0.5, 0.5); }
+}});
+def({ id: 'off-2', family: 'Off-beat and syncopation', title: 'Steady bass, off-beat melody', bpm: 76, bars: 4, r: 6, c: 6, a: 0, build(o) {
+  const r = rng(23), m = walk(r, 16, 0, 6, 1);
+  for (let k = 0; k < 16; k++) { N(o, [48,55,53,55][k % 4], 'L', k, 1); N(o, m[k], 'R', k + 0.5, 0.5); }
+}});
+def({ id: 'off-3', family: 'Off-beat and syncopation', title: 'Off-beat bass under a straight melody', bpm: 72, bars: 4, r: 6.5, c: 6.5, a: 0, build(o) {
+  const m = [60,64,67,64, 65,69,72,69, 67,71,74,71, 72,67,64,60];
+  for (let k = 0; k < 16; k++) { N(o, m[k], 'R', k, 1); N(o, k % 2 ? LH.G : LH.C, 'L', k + 0.5, 0.5); }
+}});
+def({ id: 'off-4', family: 'Off-beat and syncopation', title: 'Syncopated melody over walking bass', bpm: 84, bars: 4, r: 7, c: 6.5, a: 0, build(o) {
+  line(o, 'L', 0, q([48,50,52,53, 55,53,52,50, 53,55,57,59, 55,53,50,48]));
+  for (let b = 0; b < 4; b++) line(o, 'R', b * 4, [[[64,67,65,62][b],1],[[67,69,67,65][b],1.5],[[65,67,64,60][b],1],[[64,65,62,60][b],0.5]]);
+}});
+def({ id: 'off-5', family: 'Off-beat and syncopation', title: 'Syncopated left hand, straight right', bpm: 80, bars: 4, r: 7.5, c: 7.5, a: 0, build(o) {
+  for (let b = 0; b < 4; b++) line(o, 'L', b * 4, [[[48,53,55,48][b],1.5],[[55,57,59,55][b],1.5],[[52,53,50,48][b],1]]);
+  line(o, 'R', 0, q([64,65,67,69, 72,69,67,65, 64,62,64,67, 65,64,62,60]));
+}});
+def({ id: 'off-6', family: 'Off-beat and syncopation', title: 'Swapping syncopation between hands', bpm: 96, bars: 4, r: 8, c: 8, a: 0, build(o) {
+  for (let b = 0; b < 4; b++) {
+    const a = b % 2 === 0 ? 'L' : 'R', s = a === 'L' ? 'R' : 'L';
+    const pa = a === 'L' ? [48,52,55,52] : [72,69,67,64], ps = s === 'L' ? [48,55,53,55] : [64,65,67,65];
+    line(o, s, b * 4, q(ps));
+    line(o, a, b * 4, [[null,0.5],[pa[0],1],[pa[1],1],[pa[2],1],[pa[3],0.5]]);
+  }
+}});
+
+// Articulation split (note length is scored)
+def({ id: 'art-1', family: 'Articulation split', title: 'Staccato bass, legato half notes', bpm: 66, bars: 4, r: 2, c: 3, a: 7, release: true, build(o) {
+  for (let k = 0; k < 16; k++) N(o, [48,55,52,55][k % 4], 'L', k, 0.4, 'st');
+  line(o, 'R', 0, [[64,2],[67,2],[69,2],[67,2],[65,2],[64,2],[62,2],[60,2]], 'le');
+}});
+def({ id: 'art-2', family: 'Articulation split', title: 'Same notes, different touch per hand', bpm: 70, bars: 4, r: 0.5, c: 1.5, a: 9, release: true, build(o) {
+  const up = [0,1,2,3,4,3,2,1,0,2,4,2,0,1,2,0], L = [48,50,52,53,55], R = [60,62,64,65,67];
+  up.forEach((i, k) => { N(o, L[i], 'L', k, 0.4, 'st'); N(o, R[i], 'R', k, 1, 'le'); });
+}});
+def({ id: 'art-3', family: 'Articulation split', title: 'Legato bass, staccato eighths', bpm: 78, bars: 4, r: 4, c: 4, a: 8, release: true, build(o) {
+  line(o, 'L', 0, [[48,4],[53,4],[55,4],[48,4]], 'le');
+  const m = [64,67,72,67, 64,67,72,67, 65,69,72,69, 65,69,72,69, 62,67,71,67, 62,67,71,67, 64,67,72,67, 64,60,64,60];
+  m.forEach((p, k) => N(o, p, 'R', k * 0.5, 0.2, 'st'));
+}});
+def({ id: 'art-4', family: 'Articulation split', title: 'Staccato off-beats over legato bass', bpm: 84, bars: 4, r: 6, c: 6, a: 8, release: true, build(o) {
+  line(o, 'L', 0, [[48,2],[55,2],[53,2],[57,2],[55,2],[50,2],[48,4]], 'le');
+  for (let k = 0; k < 16; k++) N(o, [64,67,65,69][k % 4], 'R', k + 0.5, 0.2, 'st');
+}});
+
+// Polyrhythms (tuplets; one note per hand at a time)
+function poly(o, a, b, span, groups, lp, rp) {
+  let li = 0, ri = 0;
+  for (let g = 0; g < groups; g++) {
+    for (let k = 0; k < a; k++) N(o, lp[li++ % lp.length], 'L', g * span + k * span / a, span / a);
+    for (let k = 0; k < b; k++) N(o, rp[ri++ % rp.length], 'R', g * span + k * span / b, span / b);
+  }
+}
+def({ id: 'poly-1', family: 'Polyrhythms', title: '2 against 3, one note per hand', bpm: 54, bars: 4, r: 7, c: 8, a: 0, build(o) { poly(o, 2, 3, 2, 8, [48], [60]); }});
+def({ id: 'poly-2', family: 'Polyrhythms', title: '2 against 3 with moving notes', bpm: 60, bars: 4, r: 7.5, c: 8.5, a: 0, build(o) { poly(o, 2, 3, 2, 8, [48,55], [60,64,67,64,60,62]); }});
+def({ id: 'poly-3', family: 'Polyrhythms', title: '3 against 2, hands swapped', bpm: 60, bars: 4, r: 8, c: 8.5, a: 0, build(o) { poly(o, 3, 2, 2, 8, [48,52,55], [67,64]); }});
+def({ id: 'poly-4', family: 'Polyrhythms', title: '3 against 4, scale fragments', bpm: 56, bars: 4, r: 9, c: 9, a: 0, build(o) { poly(o, 3, 4, 2, 8, [48,52,55,52,48,50], [60,62,64,65,67,65,64,62]); }});
+def({ id: 'poly-5', family: 'Polyrhythms', title: '2 against 3 in one beat', bpm: 66, bars: 4, r: 9, c: 9.5, a: 0, build(o) { poly(o, 2, 3, 1, 16, [48,55], [60,64,67]); }});
+def({ id: 'poly-6', family: 'Polyrhythms', title: '4 against 5', bpm: 56, bars: 4, r: 10, c: 10, a: 0, build(o) { poly(o, 4, 5, 2, 8, [48,52,55,52], [60,62,64,65,67]); }});
+
+def({ id: 'poly-7', family: 'Polyrhythms', title: '3 against 4, staccato left hand', bpm: 60, bars: 4, r: 10, c: 10, a: 8, release: true, build(o) {
+  let li = 0, ri = 0; const lp = [48,55,52,59,57,53], rp = [72,67,64,69,74,65,71,62];
+  for (let g = 0; g < 8; g++) { for (let k = 0; k < 3; k++) N(o, lp[li++ % 6], 'L', g * 2 + k * 2 / 3, 0.25, 'st'); for (let k = 0; k < 4; k++) N(o, rp[ri++ % 8], 'R', g * 2 + k * 0.5, 0.5, 'le'); }
+}});
+def({ id: 'poly-8', family: 'Polyrhythms', title: '4 against 5 with leaps', bpm: 64, bars: 4, r: 10, c: 10, a: 3, build(o) { poly(o, 4, 5, 2, 8, [48,59,50,57,52,55], [60,72,64,76,62,74,67]); }});
+def({ id: 'off-7', family: 'Off-beat and syncopation', title: 'Staccato syncopation over a legato walking bass', bpm: 100, bars: 4, r: 9, c: 9, a: 8, release: true, build(o) {
+  line(o, 'L', 0, q([48,52,55,57, 53,57,59,57, 55,59,57,53, 52,50,48,48]), 'le');
+  for (let b = 0; b < 4; b++) [[0.5,72],[1.5,67],[2,69],[3.5,76]].forEach(([t, p], i) => N(o, p - (b % 2) * 3 - (i === 3 ? b : 0), 'R', b * 4 + t, 0.25, 'st'));
+}});
+
+// Songs (public domain)
+// Songs are written in G major so the right hand stays on T to P and the left on Z to N.
+const ODE_G = ODE.map(([p, l]) => [p + 7, l]);
+def({ id: 'song-twinkle', family: 'Songs', title: 'Twinkle, Twinkle, Little Star', bpm: 84, bars: 12, r: 2, c: 3, a: 0, build(o) {
+  const l1 = [[67,1],[67,1],[74,1],[74,1],[76,1],[76,1],[74,2]], l2 = [[72,1],[72,1],[71,1],[71,1],[69,1],[69,1],[67,2]], l3 = [[74,1],[74,1],[72,1],[72,1],[71,1],[71,1],[69,2]];
+  line(o, 'R', 0, [].concat(l1, l2, l3, l3, l1, l2));
+  const b1 = [[55,4],[48,2],[55,2]], b2 = [[48,2],[55,2],[50,2],[55,2]], b3 = [[55,2],[48,2],[55,2],[50,2]];
+  line(o, 'L', 0, [].concat(b1, b2, b3, b3, b1, b2));
+}});
+def({ id: 'song-ode', family: 'Songs', title: 'Ode to Joy, simple bass', bpm: 88, bars: 8, r: 2.5, c: 3.5, a: 0, build(o) {
+  line(o, 'R', 0, ODE_G); line(o, 'L', 0, [[55,4],[50,4],[55,4],[50,4],[55,4],[50,4],[55,4],[50,2],[55,2]]);
+}});
+def({ id: 'song-ode-alb', family: 'Songs', title: 'Ode to Joy over a broken-chord bass', bpm: 84, bars: 8, r: 4.5, c: 5, a: 0, build(o) {
+  line(o, 'R', 0, ODE_G);
+  const G = [55,50,52,50], D = [50,57,54,57]; let t = 0;
+  for (const ch of [G, D, G, D, G, D, G, D]) for (let r = 0; r < 2; r++) for (const p of ch) { N(o, p, 'L', t, 0.5); t += 0.5; }
+}});
+def({ id: 'song-canon', family: 'Songs', title: 'Frère Jacques over a bell ostinato', bpm: 84, bars: 8, r: 5, c: 6, a: 0, build(o) {
+  const tune = [[0,1],[2,1],[4,1],[0,1],[0,1],[2,1],[4,1],[0,1],[4,1],[5,1],[7,2],[4,1],[5,1],[7,2],
+    [7,0.5],[9,0.5],[7,0.5],[5,0.5],[4,1],[0,1],[7,0.5],[9,0.5],[7,0.5],[5,0.5],[4,1],[0,1],[0,1],[7,1],[0,2],[0,1],[7,1],[0,2]];
+  line(o, 'R', 0, tune.map(([i, l]) => [67 + i, l]));
+  for (let k = 0; k < 16; k++) line(o, 'L', k * 2, [[55, 1.5], [50, 0.5]]);
+}});
+
+// ---------- difficulty ----------
+function pitchFactor(notes) {
+  let tot = 0, cnt = 0, maxLeap = 0;
+  for (const h of ['L','R']) {
+    const ns = notes.filter(n => n.h === h); let prev = null;
+    for (const n of ns) { if (prev !== null && n.s !== prev.s) { const d = Math.abs(n.p - prev.p); tot += d; cnt++; maxLeap = Math.max(maxLeap, d); } prev = n; }
+  }
+  const avg = cnt ? tot / cnt : 0;
+  return clamp((avg - 1) * 1.3 + Math.max(0, maxLeap - 4) / 2, 0, 10);
+}
+function tempoFactor(notes, bpm) {
+  const beats = Math.max(1, ...notes.map(n => n.s + n.l));
+  const secs = beats * 60 / bpm;
+  let nps = 0;
+  for (const h of ['L','R']) { const on = new Set(notes.filter(n => n.h === h).map(n => n.s.toFixed(3))); nps = Math.max(nps, on.size / secs); }
+  return clamp(nps * 1.3 - 0.4, 0, 10);
+}
+function scoreD(f) { return clamp(Math.round(10 * f.reduce((s, v, i) => s + v * WEIGHTS[i], 0)), 1, 100); }
+function factorsAt(ex, bpm) { const f = ex.factors.slice(); f[4] = tempoFactor(ex.notes, bpm); return f; }
+function diffAt(ex, bpm) { return scoreD(factorsAt(ex, bpm)); }
+
+// Keep every exercise on the keys each hand owns: left hand Z to N (C3 to A3), right hand T to P (G4 to E5).
+const RANGE = { L: [48, 57], R: [67, 76] };
+const inR = (h, p) => p >= RANGE[h][0] && p <= RANGE[h][1];
+const WHITE = [0, 2, 4, 5, 7, 9, 11];
+const toDeg = p => { const o = Math.floor(p / 12), pc = p - o * 12; let i = 6; while (WHITE[i] > pc) i--; return { d: o * 7 + i, acc: pc - WHITE[i] }; };
+const fromDeg = (d, acc) => { const o = Math.floor(d / 7), i = d - o * 7; return o * 12 + WHITE[i] + acc; };
+function fitToHands(notes) {
+  const blacks = notes.filter(n => isBlack(n.p)).length;
+  // 1. move the whole piece to another key if both hands then fit exactly (songs keep their harmony)
+  let pick = null;
+  for (let t = -6; t <= 7; t++) {
+    const ks = {}; let ok = true;
+    for (const h of ['L', 'R']) {
+      const ns = notes.filter(n => n.h === h); if (!ns.length) { ks[h] = 0; continue; }
+      const k = [0, -12, 12, -24, 24].find(k => ns.every(n => inR(h, n.p + t + k)));
+      if (k === undefined) { ok = false; break; } ks[h] = k;
+    }
+    if (!ok) continue;
+    const bl = notes.filter(n => isBlack(n.p + t)).length;
+    if (bl <= blacks && (!pick || bl < pick.bl || (bl === pick.bl && Math.abs(t) < Math.abs(pick.t)))) pick = { t, ks, bl };
+  }
+  if (pick) { notes.forEach(n => n.p += pick.t + pick.ks[n.h]); return; }
+  // 2. otherwise shift each hand along the C major scale so its notes sit on its own keys
+  for (const h of ['L', 'R']) {
+    const ns = notes.filter(n => n.h === h); if (!ns.length) continue;
+    const lo = toDeg(RANGE[h][0]).d, hi = toDeg(RANGE[h][1]).d, dg = ns.map(n => toDeg(n.p));
+    let best = null;
+    for (let k = -21; k <= 21; k++) {
+      const c = dg.filter(x => { const p = fromDeg(x.d + k, x.acc); return x.d + k >= lo && x.d + k <= hi && inR(h, p); }).length;
+      const pen = Math.abs(k) / 100 - (k % 7 === 0 ? 0.05 : 0);
+      if (!best || c > best.c || (c === best.c && pen < best.pen)) best = { k, c, pen };
+    }
+    ns.forEach((n, i) => {
+      let d = dg[i].d + best.k;
+      while (d > hi) d -= 7; while (d < lo) d += 7;
+      if (d > hi) d = hi;
+      let p = fromDeg(d, dg[i].acc); if (!inR(h, p)) p = fromDeg(d, 0);
+      n.p = p;
+    });
+  }
+}
+
+function buildExercise(d) {
+  const notes = []; d.build(notes); fitToHands(notes);
+  const seen = new Set(); // a hand never plays the same pitch twice at one moment
+  for (let i = notes.length - 1; i >= 0; i--) { const k = notes[i].h + notes[i].p + '@' + notes[i].s.toFixed(3); if (seen.has(k)) notes.splice(i, 1); else seen.add(k); }
+  notes.sort((a, b) => a.s - b.s || a.p - b.p);
+  const f = [d.r, d.c, d.a, pitchFactor(notes), tempoFactor(notes, d.bpm), 0];
+  const ex = { id: d.id, family: d.family, title: d.title, bpm: d.bpm, bpb: 4, bars: Math.ceil(Math.max(...notes.map(n => n.s + n.l)) / 4 - 1e-6), release: !!d.release, notes, factors: f };
+  ex.d = scoreD(f);
+  ex.v = hashNotes(notes);
+  return ex;
+}
+function hashNotes(ns) { let h = 0; for (const n of ns) { h = (h * 31 + n.p * 7 + Math.round(n.s * 120) + Math.round(n.l * 60)) | 0; } return (h >>> 0).toString(36); }
+
+const EXERCISES = [];
+for (const d of DEFS) {
+  const base = buildExercise(d); EXERCISES.push(base);
+  // generated up-tempo variants push each exercise further along the spectrum
+  if (base.d >= 22) for (const mul of [1.3, 1.65, 2.1]) {
+    const bpm = Math.round(base.bpm * mul / 4) * 4; if (bpm > 184) continue;
+    const v = Object.assign({}, base, { id: base.id + '@' + bpm, base: base.id, bpm, title: base.title, variant: true });
+    v.factors = factorsAt(base, bpm); v.d = scoreD(v.factors); EXERCISES.push(v);
+  }
+}
+EXERCISES.sort((a, b) => a.d - b.d || a.title.localeCompare(b.title));
+const EXBYID = Object.fromEntries(EXERCISES.map(e => [e.id, e]));
