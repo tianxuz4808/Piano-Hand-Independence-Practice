@@ -203,7 +203,7 @@ def({ id: 'off-7', family: 'Off-beat and syncopation', title: 'Staccato syncopat
 }});
 
 // Songs (public domain)
-// Songs are written in G major so the right hand stays on T to P and the left on Z to N.
+// Songs are written in G major; in computer-keyboard mode fitToHands moves them onto each hand's keys.
 const ODE_G = ODE.map(([p, l]) => [p + 7, l]);
 def({ id: 'song-twinkle', family: 'Songs', title: 'Twinkle, Twinkle, Little Star', bpm: 84, bars: 12, r: 2, c: 3, a: 0, build(o) {
   const l1 = [[67,1],[67,1],[74,1],[74,1],[76,1],[76,1],[74,2]], l2 = [[72,1],[72,1],[71,1],[71,1],[69,1],[69,1],[67,2]], l3 = [[74,1],[74,1],[72,1],[72,1],[71,1],[71,1],[69,2]];
@@ -301,7 +301,7 @@ const BWV117A_ORIG = {
     /* 14 */ [48,39,0.5],[50,39.5,0.5],[48,40,0.5],[46,40.5,0.5],[45,41,0.5],[43,41.5,0.5],
     /* 15 */ [45,42,0.5],[41,42.5,0.5],[46,43,0.5],[48,43.5,0.5],[50,44,0.5],[46,44.5,0.5],
     /* 16 */ [48,45,0.5],[36,45.5,0.5],[41,46,0.5],[45,46.5,0.25],[48,46.75,0.25],[53,47,1]] };
-def({ id: 'song-bwv117a', family: 'Songs', title: 'Bach, BWV 117a (two-hand arrangement)', midiTitle: 'Bach, Polonaise in F, BWV Anh. 117a', bpm: 60, bpb: 3, fixed: true, r: 5.5, c: 6, a: 0, build(o) {
+def({ id: 'song-bwv117a', family: 'Songs', title: 'Bach, BWV 117a (two-hand arrangement)', midiTitle: 'Bach, Polonaise in F, BWV Anh. 117a', bpm: 60, bpb: 3, r: 5.5, c: 6, a: 0, build(o) {
   for (const h of ['R', 'L']) for (const [p, s, l] of BWV117A[h]) N(o, p, h, s, l);
 }, buildMidi(o) {
   for (const h of ['R', 'L']) for (const [p, s, l] of BWV117A_ORIG[h]) N(o, p, h, s, l);
@@ -354,8 +354,8 @@ function scoreD(f) { return clamp(Math.round(10 * f.reduce((s, v, i) => s + v * 
 function factorsAt(ex, bpm) { const f = ex.factors.slice(); f[4] = tempoFactor(ex.notes, bpm); return f; }
 function diffAt(ex, bpm) { return scoreD(factorsAt(ex, bpm)); }
 
-// Keep every exercise on the keys each hand owns: left hand Z to N (C3 to A3), right hand T to P (G4 to E5).
-const RANGE = { L: [48, 57], R: [67, 76] };
+// Keep every exercise on the keys each hand owns, which meet at middle C: left hand A to G (E3 to B3), right hand H to ' (C4 to A4).
+const RANGE = { L: [52, 59], R: [60, 69] };
 const inR = (h, p) => p >= RANGE[h][0] && p <= RANGE[h][1];
 const WHITE = [0, 2, 4, 5, 7, 9, 11];
 const toDeg = p => { const o = Math.floor(p / 12), pc = p - o * 12; let i = 6; while (WHITE[i] > pc) i--; return { d: o * 7 + i, acc: pc - WHITE[i] }; };

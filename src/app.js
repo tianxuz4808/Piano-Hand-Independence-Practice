@@ -41,7 +41,7 @@ function recommend(n = 3) {
 }
 
 // ---------- input mode ----------
-// 'midi': exercises use real pitches and dynamics; 'keyboard': squeezed onto the computer-keyboard rows
+// 'midi': exercises use real pitches and dynamics; 'keyboard': squeezed onto the computer-keyboard strip
 const midiMode = () => settings.input === 'midi';
 if (midiMode()) buildLibrary(true);
 // MIDI notes below the split go to the left hand. 'auto' puts it between the two hands' parts of the exercise.
@@ -97,7 +97,7 @@ function renderPracticeHeader() {
   $('p-passes').innerHTML = '';
   const nn = ex.notes.map(n => n.p);
   if (midiMode()) { let lo = Math.min(...nn) - 4, hi = Math.max(...nn) + 4; while (hi - lo < 36) { lo--; hi++; } practiceRange = [lo, hi]; }
-  else practiceRange = [Math.min(...nn, 48) - 3, Math.max(...nn, 76) + 3];
+  else practiceRange = [Math.min(...nn, 52) - 3, Math.max(...nn, 70) + 3];
   renderRunButton(); renderHandPanels(true); renderOverlay();
 }
 $('p-slower').onclick = () => { prac.bpm = Math.max(30, prac.bpm - 4); stopSession(); renderPracticeHeader(); };
@@ -163,7 +163,7 @@ function renderHandPanels(force) {
     let tip;
     if (!active) tip = 'Played for you in this run. Listen and keep your place.';
     else if ((!sess || st.score == null) && midiMode()) tip = (h === 'L' ? 'Left hand: keys below ' : 'Right hand: keys from ') + noteName(splitPoint()) + (curEx.dyn ? '. Watch the p (soft) and f (loud) marks.' : '.');
-    else if (!sess || st.score == null) tip = h === 'L' ? 'Left hand: Z to N for white keys, S D G H for black keys.' : 'Right hand: T to P for white keys, 6 7 9 0 for black keys.';
+    else if (!sess || st.score == null) tip = h === 'L' ? 'Left hand: A S D F G for white keys, E R T for black keys.' : "Right hand: H J K L ; ' for white keys, U I P [ for black keys.";
     else if (st.acc < 0.85) tip = sess.mode === 'Wait' ? (midiMode() ? 'Several wrong notes. Look at the lit keys before you press.' : 'Several wrong notes. Look at the key letters before you press.') : 'Several wrong or missed notes. Try Wait mode or 75% speed.';
     else if (sess.mode !== 'Wait' && st.n >= 4 && st.mean > 30) tip = `Landing late, ${Math.round(st.mean)} ms on average.`;
     else if (sess.mode !== 'Wait' && st.n >= 4 && st.mean < -30) tip = `Rushing, ${Math.round(-st.mean)} ms early on average.`;
@@ -350,14 +350,13 @@ window.addEventListener('keydown', e => {
   if (isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.code === 'Space') { e.preventDefault(); if (e.repeat) return; if (calib) return calibTap(evTime(e)); if (route === 'practice') toggleRun(); else if (route === 'replay') rpToggle(); return; }
   if (e.code === 'Escape') { if (route === 'practice' && sess) { stopSession(); toast('Stopped. Nothing was saved.'); } return; }
-  if (e.code.startsWith('Arrow')) {
-    if (e.target && e.target.type === 'range') return;
+  const ok = OCTKEYS[e.code];
+  if (ok) {
+    if (e.code.startsWith('Arrow') && e.target && e.target.type === 'range') return;
     e.preventDefault();
-    if (sess && sess.status !== 'paused') return;
-    const k = { ArrowLeft: ['L', -1], ArrowRight: ['L', 1], ArrowDown: ['R', -1], ArrowUp: ['R', 1] }[e.code];
-    if (!k) return;
-    const nv = oct[k[0]] + k[1]; if (k[0] === 'L' ? nv < -3 || nv > 2 : nv < -2 || nv > 3) return;
-    oct[k[0]] = nv; renderOcts(); return;
+    if (e.repeat || (sess && sess.status !== 'paused')) return;
+    const nv = oct[ok[0]] + ok[1]; if (ok[0] === 'L' ? nv < -3 || nv > 2 : nv < -2 || nv > 3) return;
+    oct[ok[0]] = nv; renderOcts(); return;
   }
   const n = codeToNote(e.code); if (!n) return;
   e.preventDefault();
@@ -431,7 +430,7 @@ function onMidi(m) {
 function renderInputStat() {
   $('inputtext').textContent = midiMode()
     ? (midiOn ? `MIDI keyboard · left hand below ${noteName(splitPoint())} · computer keys also work` : 'MIDI mode · no keyboard connected yet (Setup)')
-    : (midiOn ? 'Computer keyboard mode · MIDI keyboard connected, switch in Setup' : 'Computer keyboard · left hand Z to N, right hand T to P · arrows shift octaves');
+    : (midiOn ? 'Computer keyboard mode · MIDI keyboard connected, switch in Setup' : 'Computer keyboard · left hand A to G, right hand H to \' · Z X and . / shift octaves');
   $('inputstat').classList.toggle('on', midiMode() && midiOn);
 }
 function renderMidiCard() {
@@ -498,7 +497,7 @@ function frame(now) {
       sessFrame(now);
       const s = sess, ex = curEx;
       const mm = midiMode(), sp = mm ? splitPoint() : 60;
-      const lo = settings.all88 ? 21 : mm ? practiceRange[0] : Math.min(practiceRange[0], lbase() - 2), hi = settings.all88 ? 108 : mm ? practiceRange[1] : Math.max(practiceRange[1], rbase() + 18);
+      const lo = settings.all88 ? 21 : mm ? practiceRange[0] : Math.min(practiceRange[0], lbase() - 2), hi = settings.all88 ? 108 : mm ? practiceRange[1] : Math.max(practiceRange[1], rbase() + RSPAN + 2);
       const pos = s ? s.pos : -1;
       const targets = s ? s.targets : ex.notes.map(n => Object.assign({}, n, { active: handsActive(prac.hands).includes(n.h) }));
       const states = litMap(), glow = new Map();

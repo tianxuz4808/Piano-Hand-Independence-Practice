@@ -282,7 +282,7 @@ function renderProgress() {
 
 // ---------- setup ----------
 let calib = null;
-function renderOcts() { const f = (b, o) => noteName(b + o * 12) + ' to ' + noteName(b + o * 12 + (b === 48 ? 11 : 16)); $('s-loct').textContent = f(48, oct.L); $('s-roct').textContent = f(60, oct.R); }
+function renderOcts() { const f = (b, n) => noteName(b) + ' to ' + noteName(b + n); $('s-loct').textContent = f(lbase(), LSPAN); $('s-roct').textContent = f(rbase(), RSPAN); }
 function renderSetup() {
   renderOcts(); updateRollover(); renderMidiCard();
   $('s-lat').textContent = settings.latency + ' ms';

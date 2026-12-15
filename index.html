@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Two Hands: piano hand independence trainer</title>
-<meta name="claude:search" content="A piano trainer for hand independence. You play an on-screen piano with a MIDI keyboard at real pitches and dynamics, or with your computer keyboard (left hand on the bottom letter row, right hand on the top row), through falling-note exercises graded from 1 to 100. Each hand is scored separately, and every attempt is saved so you can replay it, compare attempts and track progress. Dark interface with blue for the left hand and amber for the right, like a rhythm game or piano tutor.">
+<meta name="claude:search" content="A piano trainer for hand independence. You play an on-screen piano with a MIDI keyboard at real pitches and dynamics, or with your computer keyboard (the home row as one piano strip split at middle C), through falling-note exercises graded from 1 to 100. Each hand is scored separately, and every attempt is saved so you can replay it, compare attempts and track progress. Dark interface with blue for the left hand and amber for the right, like a rhythm game or piano tutor.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -205,7 +205,7 @@ main.wide{max-width:1440px}main.mid{max-width:1240px;padding-top:28px}
     <a href="#replay">Replays</a>
     <a href="#setup">Setup</a>
   </nav>
-  <div class="inputstat" id="inputstat"><span class="dot" aria-hidden="true"></span><span id="inputtext">Computer keyboard · left hand Z to N, right hand T to P · arrows shift octaves</span></div>
+  <div class="inputstat" id="inputstat"><span class="dot" aria-hidden="true"></span><span id="inputtext">Computer keyboard · left hand A to G, right hand H to ' · Z X and . / shift octaves</span></div>
 </header>
 <div id="focusbar" class="focusbar" hidden>Click anywhere on the page so it can hear your keyboard.</div>
 
@@ -399,7 +399,7 @@ main.wide{max-width:1440px}main.mid{max-width:1240px;padding-top:28px}
     <div class="row2">
       <section class="card f1 stack12">
         <h2 class="h17">Your keyboard</h2>
-        <p class="muted">Exercises keep your hands apart. The left hand plays <b>Z X C V B N</b> (C3 to A3) with <b>S D G H</b> for the black keys. The right hand plays <b>T Y U I O P</b> (G4 to E5) with <b>6 7 9 0</b> for the black keys. The keys in between (M, Q to R, 2 3 5) still sound for free play. Left and Right arrows shift the left hand an octave; Up and Down shift the right hand.</p>
+        <p class="muted">The home row is one piano strip with the black keys on the row above, and the hands meet at middle C. The left hand plays <b>A S D F G</b> (E3 to B3) with <b>E R T</b> for the black keys. The right hand plays <b>H J K L ; '</b> (C4 to A4) with <b>U I P [ ]</b> for the black keys, so middle C is under your right index finger on <b>H</b>. <b>Z</b> and <b>X</b> shift the left hand down or up an octave; <b>.</b> and <b>/</b> shift the right hand. The arrow keys do the same.</p>
         <div class="kbwrap"><canvas id="skb" aria-label="Piano keyboard, setup"></canvas></div>
         <div class="octs"><span>Left hand plays: <b id="s-loct"></b></span><span>Right hand plays: <b id="s-roct"></b></span><button type="button" class="btn" id="s-octreset">Reset octaves</button></div>
       </section>
@@ -657,7 +657,7 @@ def({ id: 'off-7', family: 'Off-beat and syncopation', title: 'Staccato syncopat
 }});
 
 // Songs (public domain)
-// Songs are written in G major so the right hand stays on T to P and the left on Z to N.
+// Songs are written in G major; in computer-keyboard mode fitToHands moves them onto each hand's keys.
 const ODE_G = ODE.map(([p, l]) => [p + 7, l]);
 def({ id: 'song-twinkle', family: 'Songs', title: 'Twinkle, Twinkle, Little Star', bpm: 84, bars: 12, r: 2, c: 3, a: 0, build(o) {
   const l1 = [[67,1],[67,1],[74,1],[74,1],[76,1],[76,1],[74,2]], l2 = [[72,1],[72,1],[71,1],[71,1],[69,1],[69,1],[67,2]], l3 = [[74,1],[74,1],[72,1],[72,1],[71,1],[71,1],[69,2]];
@@ -755,7 +755,7 @@ const BWV117A_ORIG = {
     /* 14 */ [48,39,0.5],[50,39.5,0.5],[48,40,0.5],[46,40.5,0.5],[45,41,0.5],[43,41.5,0.5],
     /* 15 */ [45,42,0.5],[41,42.5,0.5],[46,43,0.5],[48,43.5,0.5],[50,44,0.5],[46,44.5,0.5],
     /* 16 */ [48,45,0.5],[36,45.5,0.5],[41,46,0.5],[45,46.5,0.25],[48,46.75,0.25],[53,47,1]] };
-def({ id: 'song-bwv117a', family: 'Songs', title: 'Bach, BWV 117a (two-hand arrangement)', midiTitle: 'Bach, Polonaise in F, BWV Anh. 117a', bpm: 60, bpb: 3, fixed: true, r: 5.5, c: 6, a: 0, build(o) {
+def({ id: 'song-bwv117a', family: 'Songs', title: 'Bach, BWV 117a (two-hand arrangement)', midiTitle: 'Bach, Polonaise in F, BWV Anh. 117a', bpm: 60, bpb: 3, r: 5.5, c: 6, a: 0, build(o) {
   for (const h of ['R', 'L']) for (const [p, s, l] of BWV117A[h]) N(o, p, h, s, l);
 }, buildMidi(o) {
   for (const h of ['R', 'L']) for (const [p, s, l] of BWV117A_ORIG[h]) N(o, p, h, s, l);
@@ -808,8 +808,8 @@ function scoreD(f) { return clamp(Math.round(10 * f.reduce((s, v, i) => s + v * 
 function factorsAt(ex, bpm) { const f = ex.factors.slice(); f[4] = tempoFactor(ex.notes, bpm); return f; }
 function diffAt(ex, bpm) { return scoreD(factorsAt(ex, bpm)); }
 
-// Keep every exercise on the keys each hand owns: left hand Z to N (C3 to A3), right hand T to P (G4 to E5).
-const RANGE = { L: [48, 57], R: [67, 76] };
+// Keep every exercise on the keys each hand owns, which meet at middle C: left hand A to G (E3 to B3), right hand H to ' (C4 to A4).
+const RANGE = { L: [52, 59], R: [60, 69] };
 const inR = (h, p) => p >= RANGE[h][0] && p <= RANGE[h][1];
 const WHITE = [0, 2, 4, 5, 7, 9, 11];
 const toDeg = p => { const o = Math.floor(p / 12), pc = p - o * 12; let i = 6; while (WHITE[i] > pc) i--; return { d: o * 7 + i, acc: pc - WHITE[i] }; };
@@ -1048,18 +1048,21 @@ function drawKeyboard(cv, lo, hi, states, glow, opts = {}) {
 }
 
 // ---------- computer keyboard input ----------
-const LCODES = ['KeyZ','KeyS','KeyX','KeyD','KeyC','KeyV','KeyG','KeyB','KeyH','KeyN','KeyJ','KeyM'];
-const RCODES = ['KeyQ','Digit2','KeyW','Digit3','KeyE','KeyR','Digit5','KeyT','Digit6','KeyY','Digit7','KeyU','KeyI','Digit9','KeyO','Digit0','KeyP'];
-const HOME = new Set('ZXCVBNSDGHTYUIOP6790'.split(''));
-const LLET = 'ZSXDCVGBHNJM'.split(''), RLET = 'Q2W3ER5T6Y7UI9O0P'.split('');
+// Centered piano strip: the home row is one run of white keys and the row above holds the black keys.
+// The hands split at middle C: left index on G (B3), right index on H (C4). Y sits in the B to C gap.
+const LKEYS = [['KeyA','A'],['KeyS','S'],['KeyE','E'],['KeyD','D'],['KeyR','R'],['KeyF','F'],['KeyT','T'],['KeyG','G']];  // E3 to B3
+const RKEYS = [['KeyH','H'],['KeyU','U'],['KeyJ','J'],['KeyI','I'],['KeyK','K'],['KeyL','L'],['KeyP','P'],['Semicolon',';'],['BracketLeft','['],['Quote',"'"],['BracketRight',']']];  // C4 to A#4
+const HOME = new Set([...LKEYS, ...RKEYS].map(k => k[1]));
+const OCTKEYS = { KeyZ: ['L', -1], KeyX: ['L', 1], Period: ['R', -1], Slash: ['R', 1], ArrowLeft: ['L', -1], ArrowRight: ['L', 1], ArrowDown: ['R', -1], ArrowUp: ['R', 1] };
 const oct = { L: 0, R: 0 };
-const lbase = () => 48 + oct.L * 12, rbase = () => 60 + oct.R * 12;
+const lbase = () => 52 + oct.L * 12, rbase = () => 60 + oct.R * 12;
+const LSPAN = LKEYS.length - 1, RSPAN = RKEYS.length - 1;
 function codeToNote(code) {
-  let i = LCODES.indexOf(code); if (i >= 0) return { p: lbase() + i, h: 'L' };
-  i = RCODES.indexOf(code); if (i >= 0) return { p: rbase() + i, h: 'R' };
+  let i = LKEYS.findIndex(k => k[0] === code); if (i >= 0) return { p: lbase() + i, h: 'L' };
+  i = RKEYS.findIndex(k => k[0] === code); if (i >= 0) return { p: rbase() + i, h: 'R' };
   return null;
 }
-function letterMap() { const m = new Map(); LLET.forEach((l, i) => m.set(lbase() + i, l)); RLET.forEach((l, i) => m.set(rbase() + i, l)); return m; }
+function letterMap() { const m = new Map(); LKEYS.forEach((k, i) => m.set(lbase() + i, k[1])); RKEYS.forEach((k, i) => m.set(rbase() + i, k[1])); return m; }
 
 // ---------- scoring ----------
 const winScale = bpm => 1 + 0.5 * clamp((60 - bpm) / 30, 0, 1);
@@ -1204,7 +1207,7 @@ function recommend(n = 3) {
 }
 
 // ---------- input mode ----------
-// 'midi': exercises use real pitches and dynamics; 'keyboard': squeezed onto the computer-keyboard rows
+// 'midi': exercises use real pitches and dynamics; 'keyboard': squeezed onto the computer-keyboard strip
 const midiMode = () => settings.input === 'midi';
 if (midiMode()) buildLibrary(true);
 // MIDI notes below the split go to the left hand. 'auto' puts it between the two hands' parts of the exercise.
@@ -1260,7 +1263,7 @@ function renderPracticeHeader() {
   $('p-passes').innerHTML = '';
   const nn = ex.notes.map(n => n.p);
   if (midiMode()) { let lo = Math.min(...nn) - 4, hi = Math.max(...nn) + 4; while (hi - lo < 36) { lo--; hi++; } practiceRange = [lo, hi]; }
-  else practiceRange = [Math.min(...nn, 48) - 3, Math.max(...nn, 76) + 3];
+  else practiceRange = [Math.min(...nn, 52) - 3, Math.max(...nn, 70) + 3];
   renderRunButton(); renderHandPanels(true); renderOverlay();
 }
 $('p-slower').onclick = () => { prac.bpm = Math.max(30, prac.bpm - 4); stopSession(); renderPracticeHeader(); };
@@ -1326,7 +1329,7 @@ function renderHandPanels(force) {
     let tip;
     if (!active) tip = 'Played for you in this run. Listen and keep your place.';
     else if ((!sess || st.score == null) && midiMode()) tip = (h === 'L' ? 'Left hand: keys below ' : 'Right hand: keys from ') + noteName(splitPoint()) + (curEx.dyn ? '. Watch the p (soft) and f (loud) marks.' : '.');
-    else if (!sess || st.score == null) tip = h === 'L' ? 'Left hand: Z to N for white keys, S D G H for black keys.' : 'Right hand: T to P for white keys, 6 7 9 0 for black keys.';
+    else if (!sess || st.score == null) tip = h === 'L' ? 'Left hand: A S D F G for white keys, E R T for black keys.' : "Right hand: H J K L ; ' for white keys, U I P [ for black keys.";
     else if (st.acc < 0.85) tip = sess.mode === 'Wait' ? (midiMode() ? 'Several wrong notes. Look at the lit keys before you press.' : 'Several wrong notes. Look at the key letters before you press.') : 'Several wrong or missed notes. Try Wait mode or 75% speed.';
     else if (sess.mode !== 'Wait' && st.n >= 4 && st.mean > 30) tip = `Landing late, ${Math.round(st.mean)} ms on average.`;
     else if (sess.mode !== 'Wait' && st.n >= 4 && st.mean < -30) tip = `Rushing, ${Math.round(-st.mean)} ms early on average.`;
@@ -1513,14 +1516,13 @@ window.addEventListener('keydown', e => {
   if (isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.code === 'Space') { e.preventDefault(); if (e.repeat) return; if (calib) return calibTap(evTime(e)); if (route === 'practice') toggleRun(); else if (route === 'replay') rpToggle(); return; }
   if (e.code === 'Escape') { if (route === 'practice' && sess) { stopSession(); toast('Stopped. Nothing was saved.'); } return; }
-  if (e.code.startsWith('Arrow')) {
-    if (e.target && e.target.type === 'range') return;
+  const ok = OCTKEYS[e.code];
+  if (ok) {
+    if (e.code.startsWith('Arrow') && e.target && e.target.type === 'range') return;
     e.preventDefault();
-    if (sess && sess.status !== 'paused') return;
-    const k = { ArrowLeft: ['L', -1], ArrowRight: ['L', 1], ArrowDown: ['R', -1], ArrowUp: ['R', 1] }[e.code];
-    if (!k) return;
-    const nv = oct[k[0]] + k[1]; if (k[0] === 'L' ? nv < -3 || nv > 2 : nv < -2 || nv > 3) return;
-    oct[k[0]] = nv; renderOcts(); return;
+    if (e.repeat || (sess && sess.status !== 'paused')) return;
+    const nv = oct[ok[0]] + ok[1]; if (ok[0] === 'L' ? nv < -3 || nv > 2 : nv < -2 || nv > 3) return;
+    oct[ok[0]] = nv; renderOcts(); return;
   }
   const n = codeToNote(e.code); if (!n) return;
   e.preventDefault();
@@ -1594,7 +1596,7 @@ function onMidi(m) {
 function renderInputStat() {
   $('inputtext').textContent = midiMode()
     ? (midiOn ? `MIDI keyboard · left hand below ${noteName(splitPoint())} · computer keys also work` : 'MIDI mode · no keyboard connected yet (Setup)')
-    : (midiOn ? 'Computer keyboard mode · MIDI keyboard connected, switch in Setup' : 'Computer keyboard · left hand Z to N, right hand T to P · arrows shift octaves');
+    : (midiOn ? 'Computer keyboard mode · MIDI keyboard connected, switch in Setup' : 'Computer keyboard · left hand A to G, right hand H to \' · Z X and . / shift octaves');
   $('inputstat').classList.toggle('on', midiMode() && midiOn);
 }
 function renderMidiCard() {
@@ -1661,7 +1663,7 @@ function frame(now) {
       sessFrame(now);
       const s = sess, ex = curEx;
       const mm = midiMode(), sp = mm ? splitPoint() : 60;
-      const lo = settings.all88 ? 21 : mm ? practiceRange[0] : Math.min(practiceRange[0], lbase() - 2), hi = settings.all88 ? 108 : mm ? practiceRange[1] : Math.max(practiceRange[1], rbase() + 18);
+      const lo = settings.all88 ? 21 : mm ? practiceRange[0] : Math.min(practiceRange[0], lbase() - 2), hi = settings.all88 ? 108 : mm ? practiceRange[1] : Math.max(practiceRange[1], rbase() + RSPAN + 2);
       const pos = s ? s.pos : -1;
       const targets = s ? s.targets : ex.notes.map(n => Object.assign({}, n, { active: handsActive(prac.hands).includes(n.h) }));
       const states = litMap(), glow = new Map();
@@ -1965,7 +1967,7 @@ function renderProgress() {
 
 // ---------- setup ----------
 let calib = null;
-function renderOcts() { const f = (b, o) => noteName(b + o * 12) + ' to ' + noteName(b + o * 12 + (b === 48 ? 11 : 16)); $('s-loct').textContent = f(48, oct.L); $('s-roct').textContent = f(60, oct.R); }
+function renderOcts() { const f = (b, n) => noteName(b) + ' to ' + noteName(b + n); $('s-loct').textContent = f(lbase(), LSPAN); $('s-roct').textContent = f(rbase(), RSPAN); }
 function renderSetup() {
   renderOcts(); updateRollover(); renderMidiCard();
   $('s-lat').textContent = settings.latency + ' ms';
