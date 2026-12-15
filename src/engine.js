@@ -52,18 +52,21 @@ function drawKeyboard(cv, lo, hi, states, glow, opts = {}) {
 }
 
 // ---------- computer keyboard input ----------
-const LCODES = ['KeyZ','KeyS','KeyX','KeyD','KeyC','KeyV','KeyG','KeyB','KeyH','KeyN','KeyJ','KeyM'];
-const RCODES = ['KeyQ','Digit2','KeyW','Digit3','KeyE','KeyR','Digit5','KeyT','Digit6','KeyY','Digit7','KeyU','KeyI','Digit9','KeyO','Digit0','KeyP'];
-const HOME = new Set('ZXCVBNSDGHTYUIOP6790'.split(''));
-const LLET = 'ZSXDCVGBHNJM'.split(''), RLET = 'Q2W3ER5T6Y7UI9O0P'.split('');
+// Centered piano strip: the home row is one run of white keys and the row above holds the black keys.
+// The hands split at middle C: left index on G (B3), right index on H (C4). Y sits in the B to C gap.
+const LKEYS = [['KeyA','A'],['KeyS','S'],['KeyE','E'],['KeyD','D'],['KeyR','R'],['KeyF','F'],['KeyT','T'],['KeyG','G']];  // E3 to B3
+const RKEYS = [['KeyH','H'],['KeyU','U'],['KeyJ','J'],['KeyI','I'],['KeyK','K'],['KeyL','L'],['KeyP','P'],['Semicolon',';'],['BracketLeft','['],['Quote',"'"],['BracketRight',']']];  // C4 to A#4
+const HOME = new Set([...LKEYS, ...RKEYS].map(k => k[1]));
+const OCTKEYS = { KeyZ: ['L', -1], KeyX: ['L', 1], Period: ['R', -1], Slash: ['R', 1], ArrowLeft: ['L', -1], ArrowRight: ['L', 1], ArrowDown: ['R', -1], ArrowUp: ['R', 1] };
 const oct = { L: 0, R: 0 };
-const lbase = () => 48 + oct.L * 12, rbase = () => 60 + oct.R * 12;
+const lbase = () => 52 + oct.L * 12, rbase = () => 60 + oct.R * 12;
+const LSPAN = LKEYS.length - 1, RSPAN = RKEYS.length - 1;
 function codeToNote(code) {
-  let i = LCODES.indexOf(code); if (i >= 0) return { p: lbase() + i, h: 'L' };
-  i = RCODES.indexOf(code); if (i >= 0) return { p: rbase() + i, h: 'R' };
+  let i = LKEYS.findIndex(k => k[0] === code); if (i >= 0) return { p: lbase() + i, h: 'L' };
+  i = RKEYS.findIndex(k => k[0] === code); if (i >= 0) return { p: rbase() + i, h: 'R' };
   return null;
 }
-function letterMap() { const m = new Map(); LLET.forEach((l, i) => m.set(lbase() + i, l)); RLET.forEach((l, i) => m.set(rbase() + i, l)); return m; }
+function letterMap() { const m = new Map(); LKEYS.forEach((k, i) => m.set(lbase() + i, k[1])); RKEYS.forEach((k, i) => m.set(rbase() + i, k[1])); return m; }
 
 // ---------- scoring ----------
 const winScale = bpm => 1 + 0.5 * clamp((60 - bpm) / 30, 0, 1);

@@ -21,7 +21,7 @@ Embedded viewers, such as the Claude artifact viewer, usually block Web MIDI. Us
 
 In MIDI mode:
 
-- Exercises use their real pitches instead of being squeezed onto the computer-keyboard rows, and songs use their original key and voicing. Bach's BWV Anh. 117a is the Polonaise in F major with both left-hand voices, transcribed from the Mutopia Project's LilyPond source (CC0); grace notes and ornaments are left out.
+- Exercises use their real pitches instead of being squeezed onto the computer-keyboard strip, and songs use their original key and voicing. Bach's BWV Anh. 117a is the Polonaise in F major with both left-hand voices, transcribed from the Mutopia Project's LilyPond source (CC0); grace notes and ornaments are left out.
 - A note the exercise expects goes to the hand that owns it. Wrong and extra notes go to a hand by the split point: **Auto** puts it between the two hands' parts of each exercise (middle C when that fits), or you can fix it at any white key from C3 to C5.
 - Key velocity is recorded. The **Dynamics balance** family (MIDI only) marks notes p (soft) or f (loud); a right note at the wrong dynamic counts as half a note for accuracy and half the timing points. The soft/loud line is a velocity you set on the Setup screen, which also shows the velocity of each key you play.
 - Computer keys still sound and still score, but they keep the computer-keyboard layout.
@@ -30,19 +30,17 @@ Switch between **Computer keys** and **MIDI keyboard** on the Setup screen. Atte
 
 ## Computer keyboard mapping
 
-The two hands use separate rows so they can play at the same time.
+The home row is one continuous piano strip, like the typing keyboard in music software: home-row keys are white keys and the row above gives the black keys. The hands split at middle C, so the left index finger rests on `G` (B3) and the right index finger on `H` (middle C). `Y` is unused, matching the gap between B and C on a piano.
 
-| Hand  | Keys (chromatic, low to high)        | Home row            | Default start |
-|-------|--------------------------------------|---------------------|---------------|
-| Left  | `Z S X D C V G B H N J M`            | `Z X C V B N`       | C3            |
-| Right | `Q 2 W 3 E R 5 T 6 Y 7 U I 9 O 0 P`  | `T Y U I O P`       | C4            |
-
-Bottom-row letters (and `Q W E R T Y U I O P`) are white keys; the row above (`S D G H J`, `2 3 5 6 7 9 0`) gives the black keys.
+| Hand  | White keys        | Black keys    | Default range |
+|-------|-------------------|---------------|---------------|
+| Left  | `A S D F G`       | `E R T`       | E3 to B3      |
+| Right | `H J K L ; '`     | `U I P [ ]`   | C4 to A♯4     |
 
 Other controls:
 
-- `←` / `→`: shift the left hand down / up an octave
-- `↓` / `↑`: shift the right hand down / up an octave
+- `Z` / `X` (or `←` / `→`): shift the left hand down / up an octave
+- `.` / `/` (or `↓` / `↑`): shift the right hand down / up an octave
 - `Space`: start, pause or resume
 - `Esc`: stop without saving
 
@@ -56,7 +54,7 @@ You can also practise one hand while the app plays the other.
 
 ## Songs
 
-The library includes a few public-domain songs. In computer-keyboard mode each is arranged to fit the keys each hand owns (left hand C3 to A3, right hand G4 to E5, at most two notes per hand at once), so some notes are moved by an octave or swapped for a neighbour. Bach's BWV 117a was converted from a MIDI file: it is in 3/4 and moved from F major to G major, its grace notes are left out, and its left-hand chords are cut to two notes. Exercises can set their own meter with `bpb` (beats per bar) in `src/data.js`.
+The library includes a few public-domain songs. In computer-keyboard mode each is arranged to fit the keys each hand owns (left hand E3 to B3, right hand C4 to A4, at most two notes per hand at once), so some notes are moved by an octave or swapped for a neighbour. Left-hand parts wider than five white keys, such as the Alberti basses, are folded into that range. Bach's BWV 117a was converted from a MIDI file: it is in 3/4, its grace notes are left out, and its left-hand chords are cut to two notes. Exercises can set their own meter with `bpb` (beats per bar) in `src/data.js`.
 
 ## Your data
 
