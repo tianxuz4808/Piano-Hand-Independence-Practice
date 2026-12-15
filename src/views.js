@@ -40,21 +40,21 @@ function worstBars(scores, maxLen = 4) {
   return best;
 }
 function timingSVG(att, hl) {
-  const mpb = 60000 / att.bpm, beats = Math.max(...att.tg.map(t => t[2] + t[3])), bars = Math.ceil(beats / 4 - 1e-6);
-  const x0 = 60, w = 930, bx = b => x0 + b / (bars * 4) * w, y = ms => 130 - clamp(ms, -160, 160) / 160 * 116;
+  const B = att.bpb || 4, mpb = 60000 / att.bpm, beats = Math.max(...att.tg.map(t => t[2] + t[3])), bars = Math.ceil(beats / B - 1e-6);
+  const x0 = 60, w = 930, bx = b => x0 + b / (bars * B) * w, y = ms => 130 - clamp(ms, -160, 160) / 160 * 116;
   const sc = winScale(att.bpm);
   let s = `<svg viewBox="0 0 1000 262" role="img" aria-label="Timing offset of every note across ${bars} bars">`;
   s += `<rect x="${x0}" y="${y(40 * sc)}" width="${w}" height="${y(-40 * sc) - y(40 * sc)}" fill="#1F2E1F" opacity="0.55"/>`;
-  if (hl) s += `<rect x="${bx(hl.a * 4)}" y="10" width="${bx((hl.b + 1) * 4) - bx(hl.a * 4)}" height="240" fill="#E5484D" opacity="0.08"/><text x="${(bx(hl.a * 4) + bx((hl.b + 1) * 4)) / 2}" y="26" fill="#FFB4B7" font-size="12" text-anchor="middle">${hl.a === hl.b ? 'Bar ' + (hl.a + 1) : `Bars ${hl.a + 1} to ${hl.b + 1}`}</text>`;
+  if (hl) s += `<rect x="${bx(hl.a * B)}" y="10" width="${bx((hl.b + 1) * B) - bx(hl.a * B)}" height="240" fill="#E5484D" opacity="0.08"/><text x="${(bx(hl.a * B) + bx((hl.b + 1) * B)) / 2}" y="26" fill="#FFB4B7" font-size="12" text-anchor="middle">${hl.a === hl.b ? 'Bar ' + (hl.a + 1) : `Bars ${hl.a + 1} to ${hl.b + 1}`}</text>`;
   s += `<line x1="${x0}" y1="130" x2="${x0 + w}" y2="130" stroke="#5B6170"/>`;
   s += `<text x="52" y="22" fill="#9AA3B2" font-size="12" text-anchor="end">+160</text><text x="52" y="134" fill="#9AA3B2" font-size="12" text-anchor="end">0 ms</text><text x="52" y="248" fill="#9AA3B2" font-size="12" text-anchor="end">−160</text>`;
   s += `<text x="66" y="40" fill="#9AA3B2" font-size="11">Late</text><text x="66" y="230" fill="#9AA3B2" font-size="11">Early</text><text x="${x0 + w - 4}" y="${y(40 * sc) - 5}" fill="#8FD18F" font-size="11" text-anchor="end">Perfect ±${Math.round(40 * sc)} ms</text>`;
   const step = bars > 16 ? 2 : 1;
-  for (let i = 0; i < bars; i += step) s += `<text x="${bx(i * 4 + 2)}" y="260" fill="#9AA3B2" font-size="11" text-anchor="middle">${i + 1}</text>`;
-  for (let b = 0; b <= bars; b++) s += `<line x1="${bx(b * 4)}" y1="12" x2="${bx(b * 4)}" y2="248" stroke="#232833"/>`;
+  for (let i = 0; i < bars; i += step) s += `<text x="${bx(i * B + B / 2)}" y="260" fill="#9AA3B2" font-size="11" text-anchor="middle">${i + 1}</text>`;
+  for (let b = 0; b <= bars; b++) s += `<line x1="${bx(b * B)}" y1="12" x2="${bx(b * B)}" y2="248" stroke="#232833"/>`;
   const act = handsActive(att.hands), hitSet = new Set(att.pl.filter(p => p[4] >= 0).map(p => p[4]));
-  if (att.mode !== 'Wait') att.pl.forEach(p => { if (p[4] < 0) return; const t = att.tg[p[4]]; s += `<circle cx="${(bx(t[2]) + (t[1] === 'L' ? -3 : 3)).toFixed(1)}" cy="${y(p[5]).toFixed(1)}" r="5" fill="${COL[t[1]]}" stroke="#171A21" stroke-width="2"><title>${t[1] === 'L' ? 'Left' : 'Right'} hand, bar ${Math.floor(t[2] / 4) + 1}, ${noteName(t[0])}: ${fmtMs(p[5])}</title></circle>`; });
-  att.tg.forEach((t, i) => { if (!act.includes(t[1]) || hitSet.has(i)) return; const cx = bx(t[2]); s += `<rect x="${(cx - 4.5).toFixed(1)}" y="236" width="9" height="9" fill="none" stroke="#E5484D" stroke-width="2" transform="rotate(45 ${cx.toFixed(1)} 240.5)"><title>${t[1] === 'L' ? 'Left' : 'Right'} hand missed ${noteName(t[0])}, bar ${Math.floor(t[2] / 4) + 1}</title></rect>`; });
+  if (att.mode !== 'Wait') att.pl.forEach(p => { if (p[4] < 0) return; const t = att.tg[p[4]]; s += `<circle cx="${(bx(t[2]) + (t[1] === 'L' ? -3 : 3)).toFixed(1)}" cy="${y(p[5]).toFixed(1)}" r="5" fill="${COL[t[1]]}" stroke="#171A21" stroke-width="2"><title>${t[1] === 'L' ? 'Left' : 'Right'} hand, bar ${Math.floor(t[2] / B) + 1}, ${noteName(t[0])}: ${fmtMs(p[5])}</title></circle>`; });
+  att.tg.forEach((t, i) => { if (!act.includes(t[1]) || hitSet.has(i)) return; const cx = bx(t[2]); s += `<rect x="${(cx - 4.5).toFixed(1)}" y="236" width="9" height="9" fill="none" stroke="#E5484D" stroke-width="2" transform="rotate(45 ${cx.toFixed(1)} 240.5)"><title>${t[1] === 'L' ? 'Left' : 'Right'} hand missed ${noteName(t[0])}, bar ${Math.floor(t[2] / B) + 1}</title></rect>`; });
   att.pl.forEach(p => { if (p[4] >= 0) return; const cx = bx(p[2] / mpb); s += `<text x="${cx.toFixed(1)}" y="20" fill="#E5484D" font-size="14" font-weight="700" text-anchor="middle">×<title>Wrong note ${noteName(p[0])}, ${p[1] === 'L' ? 'left' : 'right'} hand</title></text>`; });
   return s + '</svg>';
 }
@@ -195,7 +195,7 @@ function rpFrame(now) {
   const lo = Math.min(...ps, ...ts, 48) - 3, hi = Math.max(...ps, ...ts, 76) + 3;
   const pos = rp.t / mpb;
   const played = a.pl.map(p => ({ p: p[0], h: p[1], s: p[2] / mpb, l: ((p[3] || p[2] + 200) - p[2]) / mpb, bad: p[4] < 0, muted: p[1] === 'L' ? rp.muteL : rp.muteR, tag: p[4] < 0 ? '×' : a.mode !== 'Wait' && Math.abs(p[5]) > 40 ? (p[5] > 0 ? '+' : '−') + Math.abs(p[5]) : '' }));
-  drawTrack($('rtrack'), { lo, hi }, { kind: 'replay', pos, span: Math.max(4, 3.5 * a.bpm / 60), targets: a.tg.map(t => ({ p: t[0], h: t[1], s: t[2], l: t[3] })), played });
+  drawTrack($('rtrack'), { lo, hi }, { kind: 'replay', pos, span: Math.max(4, 3.5 * a.bpm / 60), targets: a.tg.map(t => ({ p: t[0], h: t[1], s: t[2], l: t[3] })), played, bpb: a.bpb || 4 });
   const st = new Map(); a.pl.forEach(p => { if (p[2] <= rp.t && rp.t < (p[3] || p[2] + 200)) st.set(p[0], p[4] < 0 ? 'bad' : p[1]); });
   const glow = new Map(); a.tg.forEach(t => { if (t[2] >= pos && t[2] <= pos + 1) glow.set(t[0], t[1]); });
   drawKeyboard($('rkb'), lo, hi, st, glow, { letters: false, names: settings.names, split: true });

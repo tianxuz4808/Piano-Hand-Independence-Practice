@@ -78,10 +78,10 @@ const evenScore = sd => clamp(100 - Math.max(0, sd - 8) * 1.6, 0, 100);
 // att: {tg:[[p,h,s,l,a]], pl:[[p,h,on,off,ti,offset,artOK]], bpm, mode, hands}
 function handsActive(hands) { return hands === 'Both' ? ['L','R'] : hands === 'Left' ? ['L'] : ['R']; }
 function analyze(att, barFilter) {
-  const mpb = 60000 / att.bpm, sc = winScale(att.bpm), act = handsActive(att.hands), wait = att.mode === 'Wait';
+  const mpb = 60000 / att.bpm, sc = winScale(att.bpm), act = handsActive(att.hands), wait = att.mode === 'Wait', B = att.bpb || 4;
   const onsets = { L: new Set(), R: new Set() };
   att.tg.forEach(t => onsets[t[1]].add(t[2].toFixed(3)));
-  const inBar = s => !barFilter || (Math.floor(s / 4 + 1e-6) >= barFilter[0] && Math.floor(s / 4 + 1e-6) <= barFilter[1]);
+  const inBar = s => !barFilter || (Math.floor(s / B + 1e-6) >= barFilter[0] && Math.floor(s / B + 1e-6) <= barFilter[1]);
   const res = {};
   for (const h of act) {
     const tIdx = []; att.tg.forEach((t, i) => { if (t[1] === h && inBar(t[2])) tIdx.push(i); });
@@ -106,7 +106,7 @@ function analyze(att, barFilter) {
   return res;
 }
 function perBar(att) {
-  const bars = Math.ceil(Math.max(...att.tg.map(t => t[2] + t[3])) / 4 - 1e-6), out = [];
+  const bars = Math.ceil(Math.max(...att.tg.map(t => t[2] + t[3])) / (att.bpb || 4) - 1e-6), out = [];
   for (let b = 0; b < bars; b++) out.push(analyze(att, [b, b]).score);
   return out;
 }
@@ -118,7 +118,7 @@ function drawTrack(cv, g, view) {
   const { c, W, H } = setupCanvas(cv);
   c.clearRect(0, 0, W, H);
   const kg = geom(g.lo, g.hi, W, 8);
-  const hitY = H - 3, span = view.span, ppb = (H - 30) / span, pos = view.pos;
+  const hitY = H - 3, span = view.span, ppb = (H - 30) / span, pos = view.pos, B = view.bpb || 4;
   // lanes
   const sx = kg.x(60).x;
   c.fillStyle = 'rgba(76,141,255,0.07)'; c.fillRect(0, 0, sx, H);
@@ -127,8 +127,8 @@ function drawTrack(cv, g, view) {
   // beat grid
   for (let b = Math.ceil(pos); b < pos + span + 1; b++) {
     const y = hitY - (b - pos) * ppb; if (y < 0) break;
-    c.fillStyle = b % 4 === 0 ? '#323846' : '#1F232C'; c.fillRect(0, y, W, 1);
-    if (b % 4 === 0 && b >= 0) { c.fillStyle = '#5B6170'; c.font = '600 11px Inter, sans-serif'; c.textAlign = 'left'; c.fillText('Bar ' + (b / 4 + 1), 8 + (sx > 90 ? 0 : 0), y - 4); }
+    c.fillStyle = b % B === 0 ? '#323846' : '#1F232C'; c.fillRect(0, y, W, 1);
+    if (b % B === 0 && b >= 0) { c.fillStyle = '#5B6170'; c.font = '600 11px Inter, sans-serif'; c.textAlign = 'left'; c.fillText('Bar ' + (b / B + 1), 8 + (sx > 90 ? 0 : 0), y - 4); }
   }
   if (view.loop) { // shade outside loop
     const y1 = hitY - (view.loop[1] - pos) * ppb, y0 = hitY - (view.loop[0] - pos) * ppb;

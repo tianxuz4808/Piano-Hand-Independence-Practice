@@ -670,6 +670,48 @@ def({ id: 'song-canon', family: 'Songs', title: 'Frère Jacques over a bell osti
   for (let k = 0; k < 16; k++) line(o, 'L', k * 2, [[55, 1.5], [50, 0.5]]);
 }});
 
+// Bach, BWV 117a, converted from a MIDI file (LilyPond engraving, 3/4, F major, 16 bars).
+// Fitted by hand to the keys each hand owns and moved to G major: grace notes dropped,
+// left-hand chords cut to two notes, and pitches with no key in a hand's range swapped for a neighbour.
+const BWV117A = { // bar: [pitch, start beat, length] per hand
+  R: [
+    /* 1 R */ [67,0,0.5],[67,0.5,0.25],[69,0.75,0.25],[71,1,0.5],[69,1.5,0.25],[71,1.75,0.25],[72,2,0.25],[71,2.25,0.25],[69,2.5,0.25],[67,2.75,0.25],
+    /* 2 R */ [69,3,0.5],[69,3.5,0.25],[71,3.75,0.25],[67,4,0.5],[67,4.5,0.25],[76,4.75,0.25],[67,5,0.5],[74,5.5,0.5],
+    /* 3 R */ [67,6,1],[71,6,1],[67,7,1],[76,7,1],[67,8,1],[74,8,1],
+    /* 4 R */ [72,9,0.5],[74,9.5,0.25],[76,9.75,0.25],[72,10,0.5],[71,10.5,0.25],[69,10.75,0.25],[71,11,0.5],[67,11.5,0.5],
+    /* 5 R */ [71,12,0.5],[72,12.5,0.25],[74,12.75,0.25],[76,13,0.5],[76,13.5,0.25],[76,13.75,0.25],[74,14,1],
+    /* 6 R */ [72,15,0.5],[74,15.5,0.25],[76,15.75,0.25],[72,16,0.5],[71,16.5,0.25],[69,16.75,0.25],[71,17,0.5],[67,17.5,0.5],
+    /* 7 R */ [67,18,0.5],[67,18.5,0.25],[76,18.75,0.25],[76,19,0.5],[74,19.5,0.5],[72,20,0.5],[71,20.5,0.5],
+    /* 8 R */ [69,21,0.25],[72,21.25,0.25],[71,21.5,0.25],[69,21.75,0.25],[67,22,2],
+    /* 9 R */ [71,24,0.5],[71,24.5,0.25],[69,24.75,0.25],[71,25,0.5],[69,25.5,0.25],[71,25.75,0.25],[72,26,0.25],[71,26.25,0.25],[69,26.5,0.25],[67,26.75,0.25],
+    /* 10 R */ [69,27,0.5],[69,27.5,0.25],[67,27.75,0.25],[69,28,0.5],[67,28.5,0.25],[69,28.75,0.25],[71,29,0.25],[69,29.25,0.25],[67,29.5,0.25],[67,29.75,0.25],
+    /* 11 R */ [71,30,0.5],[71,30.5,0.25],[69,30.75,0.25],[67,31,0.5],[67,31.5,0.5],[76,32,0.5],[74,32.5,0.5],
+    /* 12 R */ [73,33,0.25],[74,33.25,0.25],[76,33.5,0.25],[73,33.75,0.25],[74,34,1],[72,35,1],
+    /* 13 R */ [71,36,0.5],[74,36.5,0.5],[74,37,0.5],[72,37.5,0.25],[74,37.75,0.25],[76,38,1],
+    /* 14 R */ [69,39,0.5],[72,39.5,0.5],[72,40,0.5],[71,40.5,0.25],[72,40.75,0.25],[74,41,1],
+    /* 15 R */ [67,42,0.5],[67,42.5,0.25],[76,42.75,0.25],[76,43,0.5],[74,43.5,0.5],[72,44,0.5],[71,44.5,0.5],
+    /* 16 R */ [69,45,0.25],[72,45.25,0.25],[71,45.5,0.25],[69,45.75,0.25],[67,46,2]],
+  L: [
+    /* 1 L */ [55,0,1],[48,0.5,0.5],[50,1,1],[55,1,1],[50,2,1],[55,2,1],
+    /* 2 L */ [50,3,1],[54,3,1],[49,4,1],[52,4,1],[50,5,1],
+    /* 3 L */ [52,6,0.25],[53,6.25,0.25],[52,6.5,0.25],[50,6.75,0.25],[48,7,0.5],[48,7.5,0.5],[55,8,0.5],[55,8.5,0.5],
+    /* 4 L */ [57,9,0.5],[55,9.5,0.5],[54,10,0.5],[50,10.5,0.5],[55,11,0.25],[50,11.25,0.25],[48,11.5,0.25],[50,11.75,0.25],
+    /* 5 L */ [55,12,1],[48,13,1],[55,13,1],[55,14,1],
+    /* 6 L */ [52,15,1],[55,15,1],[54,16,1],[57,16,1],[55,17,0.25],[54,17.25,0.25],[55,17.5,0.25],[57,17.75,0.25],
+    /* 7 L */ [55,18,0.5],[55,18.5,0.5],[48,19,0.5],[50,19.5,0.5],[52,20,0.5],[48,20.5,0.5],
+    /* 8 L */ [50,21,0.5],[50,21.5,0.5],[55,22,0.5],[50,22.5,0.25],[55,22.75,0.25],[55,23,1],
+    /* 9 L */ [50,24,1],[55,24,1],[50,25,1],[55,25,1],[50,26,1],[55,26,1],
+    /* 10 L */ [50,27,1],[54,27,1],[50,28,1],[50,29,1],[54,29,1],
+    /* 11 L */ [50,30,1],[55,30,1],[50,31,1],[55,32,1],
+    /* 12 L */ [57,33,0.5],[57,33.5,0.5],[50,34,0.5],[50,34.5,0.5],[52,35,0.5],[54,35.5,0.5],
+    /* 13 L */ [55,36,0.5],[55,36.5,0.25],[57,36.75,0.25],[55,37,0.5],[55,37.5,0.5],[48,38,0.5],[48,38.5,0.5],
+    /* 14 L */ [50,39,0.5],[52,39.5,0.5],[50,40,0.5],[48,40.5,0.5],[55,41,0.5],[57,41.5,0.5],
+    /* 15 L */ [55,42,0.5],[55,42.5,0.5],[48,43,0.5],[50,43.5,0.5],[52,44,0.5],[48,44.5,0.5],
+    /* 16 L */ [50,45,0.5],[50,45.5,0.5],[55,46,0.5],[55,46.5,0.25],[50,46.75,0.25],[55,47,1]] };
+def({ id: 'song-bwv117a', family: 'Songs', title: 'Bach, BWV 117a (two-hand arrangement)', bpm: 60, bpb: 3, fixed: true, r: 5.5, c: 6, a: 0, build(o) {
+  for (const h of ['R', 'L']) for (const [p, s, l] of BWV117A[h]) N(o, p, h, s, l);
+}});
+
 // ---------- difficulty ----------
 function pitchFactor(notes) {
   let tot = 0, cnt = 0, maxLeap = 0;
@@ -734,12 +776,13 @@ function fitToHands(notes) {
 }
 
 function buildExercise(d) {
-  const notes = []; d.build(notes); fitToHands(notes);
+  const notes = []; d.build(notes); if (!d.fixed) fitToHands(notes);  // fixed: already arranged for the hand ranges
   const seen = new Set(); // a hand never plays the same pitch twice at one moment
   for (let i = notes.length - 1; i >= 0; i--) { const k = notes[i].h + notes[i].p + '@' + notes[i].s.toFixed(3); if (seen.has(k)) notes.splice(i, 1); else seen.add(k); }
   notes.sort((a, b) => a.s - b.s || a.p - b.p);
   const f = [d.r, d.c, d.a, pitchFactor(notes), tempoFactor(notes, d.bpm), 0];
-  const ex = { id: d.id, family: d.family, title: d.title, bpm: d.bpm, bpb: 4, bars: Math.ceil(Math.max(...notes.map(n => n.s + n.l)) / 4 - 1e-6), release: !!d.release, notes, factors: f };
+  const bpb = d.bpb || 4;
+  const ex = { id: d.id, family: d.family, title: d.title, bpm: d.bpm, bpb, bars: Math.ceil(Math.max(...notes.map(n => n.s + n.l)) / bpb - 1e-6), release: !!d.release, notes, factors: f };
   ex.d = scoreD(f);
   ex.v = hashNotes(notes);
   return ex;
@@ -946,10 +989,10 @@ const evenScore = sd => clamp(100 - Math.max(0, sd - 8) * 1.6, 0, 100);
 // att: {tg:[[p,h,s,l,a]], pl:[[p,h,on,off,ti,offset,artOK]], bpm, mode, hands}
 function handsActive(hands) { return hands === 'Both' ? ['L','R'] : hands === 'Left' ? ['L'] : ['R']; }
 function analyze(att, barFilter) {
-  const mpb = 60000 / att.bpm, sc = winScale(att.bpm), act = handsActive(att.hands), wait = att.mode === 'Wait';
+  const mpb = 60000 / att.bpm, sc = winScale(att.bpm), act = handsActive(att.hands), wait = att.mode === 'Wait', B = att.bpb || 4;
   const onsets = { L: new Set(), R: new Set() };
   att.tg.forEach(t => onsets[t[1]].add(t[2].toFixed(3)));
-  const inBar = s => !barFilter || (Math.floor(s / 4 + 1e-6) >= barFilter[0] && Math.floor(s / 4 + 1e-6) <= barFilter[1]);
+  const inBar = s => !barFilter || (Math.floor(s / B + 1e-6) >= barFilter[0] && Math.floor(s / B + 1e-6) <= barFilter[1]);
   const res = {};
   for (const h of act) {
     const tIdx = []; att.tg.forEach((t, i) => { if (t[1] === h && inBar(t[2])) tIdx.push(i); });
@@ -974,7 +1017,7 @@ function analyze(att, barFilter) {
   return res;
 }
 function perBar(att) {
-  const bars = Math.ceil(Math.max(...att.tg.map(t => t[2] + t[3])) / 4 - 1e-6), out = [];
+  const bars = Math.ceil(Math.max(...att.tg.map(t => t[2] + t[3])) / (att.bpb || 4) - 1e-6), out = [];
   for (let b = 0; b < bars; b++) out.push(analyze(att, [b, b]).score);
   return out;
 }
@@ -986,7 +1029,7 @@ function drawTrack(cv, g, view) {
   const { c, W, H } = setupCanvas(cv);
   c.clearRect(0, 0, W, H);
   const kg = geom(g.lo, g.hi, W, 8);
-  const hitY = H - 3, span = view.span, ppb = (H - 30) / span, pos = view.pos;
+  const hitY = H - 3, span = view.span, ppb = (H - 30) / span, pos = view.pos, B = view.bpb || 4;
   // lanes
   const sx = kg.x(60).x;
   c.fillStyle = 'rgba(76,141,255,0.07)'; c.fillRect(0, 0, sx, H);
@@ -995,8 +1038,8 @@ function drawTrack(cv, g, view) {
   // beat grid
   for (let b = Math.ceil(pos); b < pos + span + 1; b++) {
     const y = hitY - (b - pos) * ppb; if (y < 0) break;
-    c.fillStyle = b % 4 === 0 ? '#323846' : '#1F232C'; c.fillRect(0, y, W, 1);
-    if (b % 4 === 0 && b >= 0) { c.fillStyle = '#5B6170'; c.font = '600 11px Inter, sans-serif'; c.textAlign = 'left'; c.fillText('Bar ' + (b / 4 + 1), 8 + (sx > 90 ? 0 : 0), y - 4); }
+    c.fillStyle = b % B === 0 ? '#323846' : '#1F232C'; c.fillRect(0, y, W, 1);
+    if (b % B === 0 && b >= 0) { c.fillStyle = '#5B6170'; c.font = '600 11px Inter, sans-serif'; c.textAlign = 'left'; c.fillText('Bar ' + (b / B + 1), 8 + (sx > 90 ? 0 : 0), y - 4); }
   }
   if (view.loop) { // shade outside loop
     const y1 = hitY - (view.loop[1] - pos) * ppb, y0 = hitY - (view.loop[0] - pos) * ppb;
@@ -1121,15 +1164,15 @@ $('p-run').onclick = () => toggleRun();
 
 // ---------- session ----------
 function newSession() {
-  const ex = curEx, bpm = prac.bpm, mpb = 60000 / bpm, act = handsActive(prac.hands), mode = prac.mode;
-  const lo = mode === 'Loop' ? prac.loopA * 4 : 0;
+  const ex = curEx, bpm = prac.bpm, mpb = 60000 / bpm, act = handsActive(prac.hands), mode = prac.mode, B = ex.bpb || 4;
+  const lo = mode === 'Loop' ? prac.loopA * B : 0;
   const end = Math.max(...ex.notes.map(n => n.s + n.l));
-  const hi = mode === 'Loop' ? (prac.loopB + 1) * 4 : end;
+  const hi = mode === 'Loop' ? (prac.loopB + 1) * B : end;
   const targets = ex.notes.map((n, i) => Object.assign({}, n, { i, active: act.includes(n.h), hit: false, miss: false }))
     .filter(t => mode !== 'Loop' || (t.s >= lo - 1e-6 && t.s < hi - 1e-6));
-  const s = { ex, bpm, mpb, mode, hands: prac.hands, act, targets, lo, hi, sc: winScale(bpm), status: 'countin',
-    pos: lo - 4, t0: performance.now() + 4 * mpb - lo * mpb, lastFrame: performance.now(), schedBeat: lo - 4 - 1e-6, autoBeat: lo - 4 - 1e-6,
-    played: [], passPlayed: [], passes: [], live: { L: liveBlank(), R: liveBlank() }, realStart: 0, activeMs: 0, lastClickBeat: lo - 5 };
+  const s = { ex, bpm, mpb, mode, hands: prac.hands, act, targets, lo, hi, bpb: B, sc: winScale(bpm), status: 'countin',
+    pos: lo - B, t0: performance.now() + B * mpb - lo * mpb, lastFrame: performance.now(), schedBeat: lo - B - 1e-6, autoBeat: lo - B - 1e-6,
+    played: [], passPlayed: [], passes: [], live: { L: liveBlank(), R: liveBlank() }, realStart: 0, activeMs: 0, lastClickBeat: lo - B - 1 };
   return s;
 }
 const liveBlank = () => ({ M: 0, E: 0, miss: 0, pts: [], offs: [], streak: 0 });
@@ -1146,7 +1189,7 @@ function pauseSession() {
 }
 function resumeSession() {
   const s = sess, now = performance.now();
-  if (s.mode !== 'Wait') { s.pos = Math.max(s.lo - 4, Math.floor(s.pos) - 4); s.t0 = now - s.pos * s.mpb; s.schedBeat = s.pos - 1e-6; s.autoBeat = s.pos - 1e-6; }
+  if (s.mode !== 'Wait') { s.pos = Math.max(s.lo - s.bpb, Math.floor(s.pos) - s.bpb); s.t0 = now - s.pos * s.mpb; s.schedBeat = s.pos - 1e-6; s.autoBeat = s.pos - 1e-6; }
   s.lastFrame = now; s.status = s.pos < s.lo ? 'countin' : 'running';
 }
 function stopSession() { if (sess) { Audio.allOff(); sess = null; } renderRunButton(); renderOverlay(); renderHandPanels(true); }
@@ -1272,7 +1315,7 @@ function sessFrame(now) {
     const prev = s.pos; let np = s.pos + dt / s.mpb;
     if (np > gate) np = Math.max(prev, gate);
     s.pos = np;
-    if (prev < s.lo) { for (let b = Math.floor(prev) + 1; b <= Math.floor(np) && b <= s.lo; b++) if (b < s.lo && b > s.lastClickBeat) { Audio.click(Audio.at(now), b % 4 === 0); s.lastClickBeat = b; } }
+    if (prev < s.lo) { for (let b = Math.floor(prev) + 1; b <= Math.floor(np) && b <= s.lo; b++) if (b < s.lo && b > s.lastClickBeat) { Audio.click(Audio.at(now), b % s.bpb === 0); s.lastClickBeat = b; } }
     // auto-played hand
     for (const t of s.targets) if (!t.active && t.s > s.autoBeat && t.s <= s.pos) Audio.noteOn(t.p, null, null, 0.55, t.l * s.mpb / 1000 * 0.95);
     s.autoBeat = s.pos;
@@ -1283,7 +1326,7 @@ function sessFrame(now) {
     // metronome
     for (let b = Math.floor(s.schedBeat) + 1; b <= ahead; b++) {
       if (b >= s.hi && s.mode === 'Loop') break;
-      if (b > s.schedBeat && (b < s.lo || settings.metro) && b <= s.hi) Audio.click(Audio.at(s.t0 + b * s.mpb), b % 4 === 0, b < s.lo ? 1 : 0.7);
+      if (b > s.schedBeat && (b < s.lo || settings.metro) && b <= s.hi) Audio.click(Audio.at(s.t0 + b * s.mpb), b % s.bpb === 0, b < s.lo ? 1 : 0.7);
     }
     s.schedBeat = Math.max(s.schedBeat, Math.min(Math.floor(ahead), s.mode === 'Loop' ? s.hi - 1e-6 : Infinity));
     for (const t of s.targets) if (!t.active && t.s > s.autoBeat && t.s <= ahead) Audio.noteOn(t.p, null, Audio.at(s.t0 + t.s * s.mpb), 0.55, t.l * s.mpb / 1000 * 0.95);
@@ -1299,8 +1342,8 @@ function sessFrame(now) {
 }
 function loopWrap(now) {
   const s = sess;
-  const att = { tg: s.ex.notes.map(n => [n.p, n.h, n.s, n.l, n.a || '']), pl: s.played, bpm: s.bpm, mode: 'Play', hands: s.hands };
-  const r = analyze(att, [s.lo / 4, s.hi / 4 - 1]);
+  const att = { tg: s.ex.notes.map(n => [n.p, n.h, n.s, n.l, n.a || '']), pl: s.played, bpm: s.bpm, bpb: s.bpb, mode: 'Play', hands: s.hands };
+  const r = analyze(att, [s.lo / s.bpb, s.hi / s.bpb - 1]);
   const clean = s.targets.every(t => !t.active || t.hit) && s.act.every(h => r[h].E === 0);
   s.passes.push({ score: r.score, bpm: s.bpm, clean });
   $('p-passes').innerHTML = s.passes.slice(-8).map((p, i) => `<span title="${p.bpm} BPM">Pass ${s.passes.length - Math.min(8, s.passes.length) + i + 1}: ${p.score ?? '–'}${p.clean ? ' ✓' : ''}</span>`).join('');
@@ -1320,7 +1363,7 @@ async function finishSession() {
   const f = factorsAt(s.ex, s.bpm);
   const att = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), ex: s.ex.id, title: exTitle(s.ex), family: s.ex.family, v: s.ex.v,
-    d: scoreD(f), f: f.map(x => Math.round(x * 10) / 10), at: Date.now(), bpm: s.bpm, mode: s.mode, hands: s.hands, input: midiOn ? 'midi+keyboard' : 'keyboard',
+    d: scoreD(f), f: f.map(x => Math.round(x * 10) / 10), at: Date.now(), bpm: s.bpm, bpb: s.bpb, mode: s.mode, hands: s.hands, input: midiOn ? 'midi+keyboard' : 'keyboard',
     lat: settings.latency, dur: Math.round(s.activeMs), tg: s.ex.notes.map(n => [n.p, n.h, n.s, n.l, n.a || '']), pl: s.played
   };
   const r = analyze(att);
@@ -1443,10 +1486,10 @@ function frame(now) {
         if (!t.active && s && t.s <= pos && pos < t.s + t.l && !states.has(t.p)) states.set(t.p, t.h);
       }
       const bpm = s ? s.bpm : prac.bpm;
-      practiceKG = drawTrack($('track'), { lo, hi }, { kind: 'play', pos, span: Math.max(4, 3 * bpm / 60), targets, loop: prac.mode === 'Loop' ? [prac.loopA * 4, (prac.loopB + 1) * 4] : null });
+      practiceKG = drawTrack($('track'), { lo, hi }, { kind: 'play', pos, span: Math.max(4, 3 * bpm / 60), targets, bpb: ex.bpb || 4, loop: prac.mode === 'Loop' ? [prac.loopA * (ex.bpb || 4), (prac.loopB + 1) * (ex.bpb || 4)] : null });
       drawKeyboard($('kb'), lo, hi, states, glow, { letters: settings.letters, names: settings.names, split: true });
-      const bars = ex.bars, cur = clamp(Math.floor(Math.max(0, pos) / 4) + 1, 1, bars);
-      $('p-bar').textContent = `Bar ${cur} of ${bars}`; $('p-barfill').style.width = clamp(Math.max(0, pos) / (bars * 4) * 100, 0, 100) + '%';
+      const bars = ex.bars, B = ex.bpb || 4, cur = clamp(Math.floor(Math.max(0, pos) / B) + 1, 1, bars);
+      $('p-bar').textContent = `Bar ${cur} of ${bars}`; $('p-barfill').style.width = clamp(Math.max(0, pos) / (bars * B) * 100, 0, 100) + '%';
       renderHandPanels(false);
     } else if (route === 'replay') rpFrame(now);
     else if (route === 'setup') drawKeyboard($('skb'), settings.all88 ? 21 : 36, settings.all88 ? 108 : 96, litMap(), null, { letters: true, names: settings.names, split: true });
@@ -1496,21 +1539,21 @@ function worstBars(scores, maxLen = 4) {
   return best;
 }
 function timingSVG(att, hl) {
-  const mpb = 60000 / att.bpm, beats = Math.max(...att.tg.map(t => t[2] + t[3])), bars = Math.ceil(beats / 4 - 1e-6);
-  const x0 = 60, w = 930, bx = b => x0 + b / (bars * 4) * w, y = ms => 130 - clamp(ms, -160, 160) / 160 * 116;
+  const B = att.bpb || 4, mpb = 60000 / att.bpm, beats = Math.max(...att.tg.map(t => t[2] + t[3])), bars = Math.ceil(beats / B - 1e-6);
+  const x0 = 60, w = 930, bx = b => x0 + b / (bars * B) * w, y = ms => 130 - clamp(ms, -160, 160) / 160 * 116;
   const sc = winScale(att.bpm);
   let s = `<svg viewBox="0 0 1000 262" role="img" aria-label="Timing offset of every note across ${bars} bars">`;
   s += `<rect x="${x0}" y="${y(40 * sc)}" width="${w}" height="${y(-40 * sc) - y(40 * sc)}" fill="#1F2E1F" opacity="0.55"/>`;
-  if (hl) s += `<rect x="${bx(hl.a * 4)}" y="10" width="${bx((hl.b + 1) * 4) - bx(hl.a * 4)}" height="240" fill="#E5484D" opacity="0.08"/><text x="${(bx(hl.a * 4) + bx((hl.b + 1) * 4)) / 2}" y="26" fill="#FFB4B7" font-size="12" text-anchor="middle">${hl.a === hl.b ? 'Bar ' + (hl.a + 1) : `Bars ${hl.a + 1} to ${hl.b + 1}`}</text>`;
+  if (hl) s += `<rect x="${bx(hl.a * B)}" y="10" width="${bx((hl.b + 1) * B) - bx(hl.a * B)}" height="240" fill="#E5484D" opacity="0.08"/><text x="${(bx(hl.a * B) + bx((hl.b + 1) * B)) / 2}" y="26" fill="#FFB4B7" font-size="12" text-anchor="middle">${hl.a === hl.b ? 'Bar ' + (hl.a + 1) : `Bars ${hl.a + 1} to ${hl.b + 1}`}</text>`;
   s += `<line x1="${x0}" y1="130" x2="${x0 + w}" y2="130" stroke="#5B6170"/>`;
   s += `<text x="52" y="22" fill="#9AA3B2" font-size="12" text-anchor="end">+160</text><text x="52" y="134" fill="#9AA3B2" font-size="12" text-anchor="end">0 ms</text><text x="52" y="248" fill="#9AA3B2" font-size="12" text-anchor="end">−160</text>`;
   s += `<text x="66" y="40" fill="#9AA3B2" font-size="11">Late</text><text x="66" y="230" fill="#9AA3B2" font-size="11">Early</text><text x="${x0 + w - 4}" y="${y(40 * sc) - 5}" fill="#8FD18F" font-size="11" text-anchor="end">Perfect ±${Math.round(40 * sc)} ms</text>`;
   const step = bars > 16 ? 2 : 1;
-  for (let i = 0; i < bars; i += step) s += `<text x="${bx(i * 4 + 2)}" y="260" fill="#9AA3B2" font-size="11" text-anchor="middle">${i + 1}</text>`;
-  for (let b = 0; b <= bars; b++) s += `<line x1="${bx(b * 4)}" y1="12" x2="${bx(b * 4)}" y2="248" stroke="#232833"/>`;
+  for (let i = 0; i < bars; i += step) s += `<text x="${bx(i * B + B / 2)}" y="260" fill="#9AA3B2" font-size="11" text-anchor="middle">${i + 1}</text>`;
+  for (let b = 0; b <= bars; b++) s += `<line x1="${bx(b * B)}" y1="12" x2="${bx(b * B)}" y2="248" stroke="#232833"/>`;
   const act = handsActive(att.hands), hitSet = new Set(att.pl.filter(p => p[4] >= 0).map(p => p[4]));
-  if (att.mode !== 'Wait') att.pl.forEach(p => { if (p[4] < 0) return; const t = att.tg[p[4]]; s += `<circle cx="${(bx(t[2]) + (t[1] === 'L' ? -3 : 3)).toFixed(1)}" cy="${y(p[5]).toFixed(1)}" r="5" fill="${COL[t[1]]}" stroke="#171A21" stroke-width="2"><title>${t[1] === 'L' ? 'Left' : 'Right'} hand, bar ${Math.floor(t[2] / 4) + 1}, ${noteName(t[0])}: ${fmtMs(p[5])}</title></circle>`; });
-  att.tg.forEach((t, i) => { if (!act.includes(t[1]) || hitSet.has(i)) return; const cx = bx(t[2]); s += `<rect x="${(cx - 4.5).toFixed(1)}" y="236" width="9" height="9" fill="none" stroke="#E5484D" stroke-width="2" transform="rotate(45 ${cx.toFixed(1)} 240.5)"><title>${t[1] === 'L' ? 'Left' : 'Right'} hand missed ${noteName(t[0])}, bar ${Math.floor(t[2] / 4) + 1}</title></rect>`; });
+  if (att.mode !== 'Wait') att.pl.forEach(p => { if (p[4] < 0) return; const t = att.tg[p[4]]; s += `<circle cx="${(bx(t[2]) + (t[1] === 'L' ? -3 : 3)).toFixed(1)}" cy="${y(p[5]).toFixed(1)}" r="5" fill="${COL[t[1]]}" stroke="#171A21" stroke-width="2"><title>${t[1] === 'L' ? 'Left' : 'Right'} hand, bar ${Math.floor(t[2] / B) + 1}, ${noteName(t[0])}: ${fmtMs(p[5])}</title></circle>`; });
+  att.tg.forEach((t, i) => { if (!act.includes(t[1]) || hitSet.has(i)) return; const cx = bx(t[2]); s += `<rect x="${(cx - 4.5).toFixed(1)}" y="236" width="9" height="9" fill="none" stroke="#E5484D" stroke-width="2" transform="rotate(45 ${cx.toFixed(1)} 240.5)"><title>${t[1] === 'L' ? 'Left' : 'Right'} hand missed ${noteName(t[0])}, bar ${Math.floor(t[2] / B) + 1}</title></rect>`; });
   att.pl.forEach(p => { if (p[4] >= 0) return; const cx = bx(p[2] / mpb); s += `<text x="${cx.toFixed(1)}" y="20" fill="#E5484D" font-size="14" font-weight="700" text-anchor="middle">×<title>Wrong note ${noteName(p[0])}, ${p[1] === 'L' ? 'left' : 'right'} hand</title></text>`; });
   return s + '</svg>';
 }
@@ -1651,7 +1694,7 @@ function rpFrame(now) {
   const lo = Math.min(...ps, ...ts, 48) - 3, hi = Math.max(...ps, ...ts, 76) + 3;
   const pos = rp.t / mpb;
   const played = a.pl.map(p => ({ p: p[0], h: p[1], s: p[2] / mpb, l: ((p[3] || p[2] + 200) - p[2]) / mpb, bad: p[4] < 0, muted: p[1] === 'L' ? rp.muteL : rp.muteR, tag: p[4] < 0 ? '×' : a.mode !== 'Wait' && Math.abs(p[5]) > 40 ? (p[5] > 0 ? '+' : '−') + Math.abs(p[5]) : '' }));
-  drawTrack($('rtrack'), { lo, hi }, { kind: 'replay', pos, span: Math.max(4, 3.5 * a.bpm / 60), targets: a.tg.map(t => ({ p: t[0], h: t[1], s: t[2], l: t[3] })), played });
+  drawTrack($('rtrack'), { lo, hi }, { kind: 'replay', pos, span: Math.max(4, 3.5 * a.bpm / 60), targets: a.tg.map(t => ({ p: t[0], h: t[1], s: t[2], l: t[3] })), played, bpb: a.bpb || 4 });
   const st = new Map(); a.pl.forEach(p => { if (p[2] <= rp.t && rp.t < (p[3] || p[2] + 200)) st.set(p[0], p[4] < 0 ? 'bad' : p[1]); });
   const glow = new Map(); a.tg.forEach(t => { if (t[2] >= pos && t[2] <= pos + 1) glow.set(t[0], t[1]); });
   drawKeyboard($('rkb'), lo, hi, st, glow, { letters: false, names: settings.names, split: true });

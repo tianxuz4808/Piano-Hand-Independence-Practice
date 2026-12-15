@@ -88,15 +88,15 @@ $('p-run').onclick = () => toggleRun();
 
 // ---------- session ----------
 function newSession() {
-  const ex = curEx, bpm = prac.bpm, mpb = 60000 / bpm, act = handsActive(prac.hands), mode = prac.mode;
-  const lo = mode === 'Loop' ? prac.loopA * 4 : 0;
+  const ex = curEx, bpm = prac.bpm, mpb = 60000 / bpm, act = handsActive(prac.hands), mode = prac.mode, B = ex.bpb || 4;
+  const lo = mode === 'Loop' ? prac.loopA * B : 0;
   const end = Math.max(...ex.notes.map(n => n.s + n.l));
-  const hi = mode === 'Loop' ? (prac.loopB + 1) * 4 : end;
+  const hi = mode === 'Loop' ? (prac.loopB + 1) * B : end;
   const targets = ex.notes.map((n, i) => Object.assign({}, n, { i, active: act.includes(n.h), hit: false, miss: false }))
     .filter(t => mode !== 'Loop' || (t.s >= lo - 1e-6 && t.s < hi - 1e-6));
-  const s = { ex, bpm, mpb, mode, hands: prac.hands, act, targets, lo, hi, sc: winScale(bpm), status: 'countin',
-    pos: lo - 4, t0: performance.now() + 4 * mpb - lo * mpb, lastFrame: performance.now(), schedBeat: lo - 4 - 1e-6, autoBeat: lo - 4 - 1e-6,
-    played: [], passPlayed: [], passes: [], live: { L: liveBlank(), R: liveBlank() }, realStart: 0, activeMs: 0, lastClickBeat: lo - 5 };
+  const s = { ex, bpm, mpb, mode, hands: prac.hands, act, targets, lo, hi, bpb: B, sc: winScale(bpm), status: 'countin',
+    pos: lo - B, t0: performance.now() + B * mpb - lo * mpb, lastFrame: performance.now(), schedBeat: lo - B - 1e-6, autoBeat: lo - B - 1e-6,
+    played: [], passPlayed: [], passes: [], live: { L: liveBlank(), R: liveBlank() }, realStart: 0, activeMs: 0, lastClickBeat: lo - B - 1 };
   return s;
 }
 const liveBlank = () => ({ M: 0, E: 0, miss: 0, pts: [], offs: [], streak: 0 });
@@ -113,7 +113,7 @@ function pauseSession() {
 }
 function resumeSession() {
   const s = sess, now = performance.now();
-  if (s.mode !== 'Wait') { s.pos = Math.max(s.lo - 4, Math.floor(s.pos) - 4); s.t0 = now - s.pos * s.mpb; s.schedBeat = s.pos - 1e-6; s.autoBeat = s.pos - 1e-6; }
+  if (s.mode !== 'Wait') { s.pos = Math.max(s.lo - s.bpb, Math.floor(s.pos) - s.bpb); s.t0 = now - s.pos * s.mpb; s.schedBeat = s.pos - 1e-6; s.autoBeat = s.pos - 1e-6; }
   s.lastFrame = now; s.status = s.pos < s.lo ? 'countin' : 'running';
 }
 function stopSession() { if (sess) { Audio.allOff(); sess = null; } renderRunButton(); renderOverlay(); renderHandPanels(true); }
@@ -239,7 +239,7 @@ function sessFrame(now) {
     const prev = s.pos; let np = s.pos + dt / s.mpb;
     if (np > gate) np = Math.max(prev, gate);
     s.pos = np;
-    if (prev < s.lo) { for (let b = Math.floor(prev) + 1; b <= Math.floor(np) && b <= s.lo; b++) if (b < s.lo && b > s.lastClickBeat) { Audio.click(Audio.at(now), b % 4 === 0); s.lastClickBeat = b; } }
+    if (prev < s.lo) { for (let b = Math.floor(prev) + 1; b <= Math.floor(np) && b <= s.lo; b++) if (b < s.lo && b > s.lastClickBeat) { Audio.click(Audio.at(now), b % s.bpb === 0); s.lastClickBeat = b; } }
     // auto-played hand
     for (const t of s.targets) if (!t.active && t.s > s.autoBeat && t.s <= s.pos) Audio.noteOn(t.p, null, null, 0.55, t.l * s.mpb / 1000 * 0.95);
     s.autoBeat = s.pos;
@@ -250,7 +250,7 @@ function sessFrame(now) {
     // metronome
     for (let b = Math.floor(s.schedBeat) + 1; b <= ahead; b++) {
       if (b >= s.hi && s.mode === 'Loop') break;
-      if (b > s.schedBeat && (b < s.lo || settings.metro) && b <= s.hi) Audio.click(Audio.at(s.t0 + b * s.mpb), b % 4 === 0, b < s.lo ? 1 : 0.7);
+      if (b > s.schedBeat && (b < s.lo || settings.metro) && b <= s.hi) Audio.click(Audio.at(s.t0 + b * s.mpb), b % s.bpb === 0, b < s.lo ? 1 : 0.7);
     }
     s.schedBeat = Math.max(s.schedBeat, Math.min(Math.floor(ahead), s.mode === 'Loop' ? s.hi - 1e-6 : Infinity));
     for (const t of s.targets) if (!t.active && t.s > s.autoBeat && t.s <= ahead) Audio.noteOn(t.p, null, Audio.at(s.t0 + t.s * s.mpb), 0.55, t.l * s.mpb / 1000 * 0.95);
@@ -266,8 +266,8 @@ function sessFrame(now) {
 }
 function loopWrap(now) {
   const s = sess;
-  const att = { tg: s.ex.notes.map(n => [n.p, n.h, n.s, n.l, n.a || '']), pl: s.played, bpm: s.bpm, mode: 'Play', hands: s.hands };
-  const r = analyze(att, [s.lo / 4, s.hi / 4 - 1]);
+  const att = { tg: s.ex.notes.map(n => [n.p, n.h, n.s, n.l, n.a || '']), pl: s.played, bpm: s.bpm, bpb: s.bpb, mode: 'Play', hands: s.hands };
+  const r = analyze(att, [s.lo / s.bpb, s.hi / s.bpb - 1]);
   const clean = s.targets.every(t => !t.active || t.hit) && s.act.every(h => r[h].E === 0);
   s.passes.push({ score: r.score, bpm: s.bpm, clean });
   $('p-passes').innerHTML = s.passes.slice(-8).map((p, i) => `<span title="${p.bpm} BPM">Pass ${s.passes.length - Math.min(8, s.passes.length) + i + 1}: ${p.score ?? '–'}${p.clean ? ' ✓' : ''}</span>`).join('');
@@ -287,7 +287,7 @@ async function finishSession() {
   const f = factorsAt(s.ex, s.bpm);
   const att = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), ex: s.ex.id, title: exTitle(s.ex), family: s.ex.family, v: s.ex.v,
-    d: scoreD(f), f: f.map(x => Math.round(x * 10) / 10), at: Date.now(), bpm: s.bpm, mode: s.mode, hands: s.hands, input: midiOn ? 'midi+keyboard' : 'keyboard',
+    d: scoreD(f), f: f.map(x => Math.round(x * 10) / 10), at: Date.now(), bpm: s.bpm, bpb: s.bpb, mode: s.mode, hands: s.hands, input: midiOn ? 'midi+keyboard' : 'keyboard',
     lat: settings.latency, dur: Math.round(s.activeMs), tg: s.ex.notes.map(n => [n.p, n.h, n.s, n.l, n.a || '']), pl: s.played
   };
   const r = analyze(att);
@@ -410,10 +410,10 @@ function frame(now) {
         if (!t.active && s && t.s <= pos && pos < t.s + t.l && !states.has(t.p)) states.set(t.p, t.h);
       }
       const bpm = s ? s.bpm : prac.bpm;
-      practiceKG = drawTrack($('track'), { lo, hi }, { kind: 'play', pos, span: Math.max(4, 3 * bpm / 60), targets, loop: prac.mode === 'Loop' ? [prac.loopA * 4, (prac.loopB + 1) * 4] : null });
+      practiceKG = drawTrack($('track'), { lo, hi }, { kind: 'play', pos, span: Math.max(4, 3 * bpm / 60), targets, bpb: ex.bpb || 4, loop: prac.mode === 'Loop' ? [prac.loopA * (ex.bpb || 4), (prac.loopB + 1) * (ex.bpb || 4)] : null });
       drawKeyboard($('kb'), lo, hi, states, glow, { letters: settings.letters, names: settings.names, split: true });
-      const bars = ex.bars, cur = clamp(Math.floor(Math.max(0, pos) / 4) + 1, 1, bars);
-      $('p-bar').textContent = `Bar ${cur} of ${bars}`; $('p-barfill').style.width = clamp(Math.max(0, pos) / (bars * 4) * 100, 0, 100) + '%';
+      const bars = ex.bars, B = ex.bpb || 4, cur = clamp(Math.floor(Math.max(0, pos) / B) + 1, 1, bars);
+      $('p-bar').textContent = `Bar ${cur} of ${bars}`; $('p-barfill').style.width = clamp(Math.max(0, pos) / (bars * B) * 100, 0, 100) + '%';
       renderHandPanels(false);
     } else if (route === 'replay') rpFrame(now);
     else if (route === 'setup') drawKeyboard($('skb'), settings.all88 ? 21 : 36, settings.all88 ? 108 : 96, litMap(), null, { letters: true, names: settings.names, split: true });
