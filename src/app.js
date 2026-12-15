@@ -269,9 +269,12 @@ function sessFrame(now) {
     if (np > gate) np = Math.max(prev, gate);
     s.pos = np;
     if (prev < s.lo) { for (let b = Math.floor(prev) + 1; b <= Math.floor(np) && b <= s.lo; b++) if (b < s.lo && b > s.lastClickBeat) { Audio.click(Audio.at(now), b % s.bpb === 0); s.lastClickBeat = b; } }
-    // auto-played hand
-    for (const t of s.targets) if (!t.active && t.s > s.autoBeat && t.s <= s.pos) Audio.noteOn(t.p, null, null, 0.55, t.l * s.mpb / 1000 * 0.95);
-    s.autoBeat = s.pos;
+    // auto-played hand: a note sounds together with the notes you owe on the same beat, so it waits
+    // for them, and it is held until the cursor reaches its end, however long you take
+    const upTo = open.length ? Math.min(s.pos, gate - 1e-6) : s.pos;
+    for (const t of s.targets) if (!t.active && t.s > s.autoBeat && t.s <= upTo) Audio.noteOn(t.p, 'auto' + t.i, null, 0.55);
+    for (const t of s.targets) if (!t.active && t.s <= s.autoBeat && t.s + t.l * 0.95 <= s.pos) Audio.noteOff('auto' + t.i);
+    s.autoBeat = Math.max(s.autoBeat, upTo);
     if (!open.length && s.pos >= s.hi) return finishSession();
   } else {
     s.pos = (now - s.t0) / s.mpb;

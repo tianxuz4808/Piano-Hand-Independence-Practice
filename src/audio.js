@@ -24,9 +24,10 @@ const Audio = (() => {
     const g = c.createGain(); g.gain.setValueAtTime(0, t);
     const peak = 0.22 * vel * (m < 52 ? 1.15 : 1);
     g.gain.linearRampToValueAtTime(peak, t + 0.004);
-    const decay = 0.6 + Math.max(0, (90 - m)) / 40; // lower notes ring longer
-    g.gain.setTargetAtTime(peak * 0.35, t + 0.01, 0.12);
-    g.gain.setTargetAtTime(0.0001, t + 0.15, decay);
+    // a quick drop after the attack, then a slow fade, so held whole and half notes keep sounding
+    const decay = 3 + Math.max(0, (90 - m)) / 12; // lower notes ring longer
+    g.gain.setTargetAtTime(peak * 0.5, t + 0.01, 0.1);
+    g.gain.setTargetAtTime(0.0001, t + 0.3, decay);
     const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.4;
     lp.frequency.setValueAtTime(Math.min(12000, f * 9), t); lp.frequency.setTargetAtTime(Math.min(6000, f * 3), t + 0.01, 0.25);
     const oscs = [];
@@ -38,7 +39,7 @@ const Audio = (() => {
     const v = { g, oscs, peak };
     if (key != null) voices.set(key, v);
     if (dur != null) release(v, t + dur);
-    else oscs.forEach(o => o.stop(t + 8));
+    else oscs.forEach(o => o.stop(t + 30));
   }
   function release(v, t) {
     v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0.0001, t, 0.07);
