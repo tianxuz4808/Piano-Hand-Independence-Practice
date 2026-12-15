@@ -242,9 +242,16 @@
     <div class="row2">
       <section class="card f1 stack12">
         <h2 class="h17">MIDI keyboard</h2>
-        <p class="muted">A MIDI keyboard gives real chords and tighter timing. Notes are assigned to a hand by the split point (middle C) or by the nearest expected note.</p>
+        <p class="muted">With a MIDI keyboard, exercises sit at their real pitches, songs use their original key and chords, and the Dynamics balance exercises score how hard you press each key.</p>
+        <div class="stack8"><span class="lbl">Play with</span><div class="seg" role="group" aria-label="Input" id="s-input"></div></div>
         <p id="s-midinote" class="small"></p>
-        <div class="btnrow"><button type="button" class="btn" id="s-midi">Connect MIDI keyboard</button></div>
+        <div class="btnrow"><button type="button" class="btn primary" id="s-midi">Connect MIDI keyboard</button><button type="button" class="btn" id="s-dlpage" hidden>Download page</button></div>
+        <div id="s-midiopts" class="stack12">
+          <label class="stack4"><span class="lbl">Split between the hands</span><select id="s-split" class="sel"></select>
+            <span class="small muted">A note the exercise expects always goes to the hand that owns it. The split decides only for wrong or extra notes.</span></label>
+          <label class="stack4"><span class="lbl">Soft and loud line: velocity <b id="s-velv"></b> of 127</span><input type="range" id="s-vel" min="20" max="110" value="64">
+            <span class="small muted">Play a few soft and loud notes. Last velocity: <b id="s-lastvel">–</b></span></label>
+        </div>
       </section>
       <section class="card f1 stack12">
         <h2 class="h17">Your data</h2>

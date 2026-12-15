@@ -7,7 +7,7 @@ const FACTORS = ['Rhythmic independence','Coordination of onsets','Articulation 
 const FACTOR_SHORT = ['rhythm','coordination','articulation','pitch movement','tempo','dynamics'];
 const WEIGHTS = [0.25,0.20,0.15,0.15,0.15,0.10];
 const band = d => d <= 33 ? 'Easy' : d <= 66 ? 'Medium' : 'Hard';
-const FAMILIES = ['Hold and move','Mirror and parallel','Melody over drone','Alberti and broken chords','Off-beat and syncopation','Articulation split','Polyrhythms','Songs'];
+const FAMILIES = ['Hold and move','Mirror and parallel','Melody over drone','Alberti and broken chords','Off-beat and syncopation','Articulation split','Polyrhythms','Dynamics balance','Songs'];
 
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -264,8 +264,73 @@ const BWV117A = { // bar: [pitch, start beat, length] per hand
     /* 14 L */ [50,39,0.5],[52,39.5,0.5],[50,40,0.5],[48,40.5,0.5],[55,41,0.5],[57,41.5,0.5],
     /* 15 L */ [55,42,0.5],[55,42.5,0.5],[48,43,0.5],[50,43.5,0.5],[52,44,0.5],[48,44.5,0.5],
     /* 16 L */ [50,45,0.5],[50,45.5,0.5],[55,46,0.5],[55,46.5,0.25],[50,46.75,0.25],[55,47,1]] };
-def({ id: 'song-bwv117a', family: 'Songs', title: 'Bach, BWV 117a (two-hand arrangement)', bpm: 60, bpb: 3, fixed: true, r: 5.5, c: 6, a: 0, build(o) {
+// The original, for MIDI keyboards: F major at its written octaves, with both voices of the
+// left hand, transcribed from the Mutopia Project LilyPond source (CC0). Grace notes and ornaments are left out.
+const BWV117A_ORIG = {
+  R: [
+    /* 1 */ [77,0,0.5],[77,0.5,0.25],[79,0.75,0.25],[81,1,0.5],[79,1.5,0.25],[81,1.75,0.25],[82,2,0.25],[81,2.25,0.25],[79,2.5,0.25],[77,2.75,0.25],
+    /* 2 */ [79,3,0.5],[79,3.5,0.25],[81,3.75,0.25],[77,4,0.5],[76,4.5,0.25],[74,4.75,0.25],[76,5,0.5],[72,5.5,0.5],
+    /* 3 */ [69,6,1],[65,6,1],[74,7,1],[65,7,1],[72,8,1],[65,8,1],
+    /* 4 */ [70,9,0.5],[72,9.5,0.25],[74,9.75,0.25],[70,10,0.5],[69,10.5,0.25],[67,10.75,0.25],[69,11,0.5],[65,11.5,0.5],
+    /* 5 */ [69,12,0.5],[70,12.5,0.25],[72,12.75,0.25],[74,13,0.5],[74,13.5,0.25],[76,13.75,0.25],[72,14,1],
+    /* 6 */ [70,15,0.5],[72,15.5,0.25],[74,15.75,0.25],[70,16,0.5],[69,16.5,0.25],[67,16.75,0.25],[69,17,0.5],[65,17.5,0.5],
+    /* 7 */ [77,18,0.5],[77,18.5,0.25],[76,18.75,0.25],[74,19,0.5],[72,19.5,0.5],[70,20,0.5],[69,20.5,0.5],
+    /* 8 */ [67,21,0.25],[70,21.25,0.25],[69,21.5,0.25],[67,21.75,0.25],[65,22,2],
+    /* 9 */ [81,24,0.5],[81,24.5,0.25],[79,24.75,0.25],[81,25,0.5],[79,25.5,0.25],[81,25.75,0.25],[82,26,0.25],[81,26.25,0.25],[79,26.5,0.25],[77,26.75,0.25],
+    /* 10 */ [79,27,0.5],[79,27.5,0.25],[77,27.75,0.25],[79,28,0.5],[77,28.5,0.25],[79,28.75,0.25],[81,29,0.25],[79,29.25,0.25],[77,29.5,0.25],[76,29.75,0.25],
+    /* 11 */ [81,30,0.5],[81,30.5,0.25],[79,30.75,0.25],[77,31,0.5],[76,31.5,0.5],[74,32,0.5],[72,32.5,0.5],
+    /* 12 */ [71,33,0.25],[72,33.25,0.25],[74,33.5,0.25],[71,33.75,0.25],[72,34,1],[70,35,1],
+    /* 13 */ [69,36,0.5],[72,36.5,0.5],[72,37,0.5],[70,37.5,0.25],[72,37.75,0.25],[74,38,1],
+    /* 14 */ [67,39,0.5],[70,39.5,0.5],[70,40,0.5],[69,40.5,0.25],[70,40.75,0.25],[72,41,1],
+    /* 15 */ [77,42,0.5],[77,42.5,0.25],[76,42.75,0.25],[74,43,0.5],[72,43.5,0.5],[70,44,0.5],[69,44.5,0.5],
+    /* 16 */ [67,45,0.25],[70,45.25,0.25],[69,45.5,0.25],[67,45.75,0.25],[65,46,2]],
+  L: [
+    /* 1 */ [57,0,0.5],[58,0.5,0.5],[60,1,1],[60,2,1],[53,0,1],[53,1,1],[53,2,1],
+    /* 2 */ [60,3,1],[59,4,1],[60,5,1],[52,3,1],[50,4,1],[48,5,1],
+    /* 3 */ [50,6,0.25],[51,6.25,0.25],[50,6.5,0.25],[48,6.75,0.25],[46,7,0.5],[58,7.5,0.5],[57,8,0.5],[45,8.5,0.5],
+    /* 4 */ [43,9,0.5],[53,9.5,0.5],[52,10,0.5],[48,10.5,0.5],[53,11,0.25],[48,11.25,0.25],[46,11.5,0.25],[48,11.75,0.25],
+    /* 5 */ [53,12,1],[53,13,1],[53,14,1],[41,12,1],[46,13,1],[45,14,1],
+    /* 6 */ [53,15,1],[55,16,1],[50,15,1],[52,16,1],[53,17,0.25],[52,17.25,0.25],[53,17.5,0.25],[55,17.75,0.25],
+    /* 7 */ [57,18,0.5],[53,18.5,0.5],[58,19,0.5],[60,19.5,0.5],[62,20,0.5],[58,20.5,0.5],
+    /* 8 */ [60,21,0.5],[48,21.5,0.5],[53,22,0.5],[48,22.5,0.25],[45,22.75,0.25],[41,23,1],
+    /* 9 */ [60,24,1],[60,25,1],[60,26,1],[53,24,1],[53,25,1],[53,26,1],
+    /* 10 */ [60,27,1],[60,28,1],[60,29,1],[55,28,1],[52,28,1],[52,27,1],[48,28,1],[52,29,1],
+    /* 11 */ [60,30,1],[60,31,1],[57,32,1],[53,30,1],[57,31,1],[53,32,1],
+    /* 12 */ [55,33,0.5],[43,33.5,0.5],[48,34,0.5],[36,34.5,0.5],[38,35,0.5],[40,35.5,0.5],
+    /* 13 */ [41,36,0.5],[53,36.5,0.25],[55,36.75,0.25],[57,37,0.5],[53,37.5,0.5],[58,38,0.5],[46,38.5,0.5],
+    /* 14 */ [48,39,0.5],[50,39.5,0.5],[48,40,0.5],[46,40.5,0.5],[45,41,0.5],[43,41.5,0.5],
+    /* 15 */ [45,42,0.5],[41,42.5,0.5],[46,43,0.5],[48,43.5,0.5],[50,44,0.5],[46,44.5,0.5],
+    /* 16 */ [48,45,0.5],[36,45.5,0.5],[41,46,0.5],[45,46.5,0.25],[48,46.75,0.25],[53,47,1]] };
+def({ id: 'song-bwv117a', family: 'Songs', title: 'Bach, BWV 117a (two-hand arrangement)', midiTitle: 'Bach, Polonaise in F, BWV Anh. 117a', bpm: 60, bpb: 3, fixed: true, r: 5.5, c: 6, a: 0, build(o) {
   for (const h of ['R', 'L']) for (const [p, s, l] of BWV117A[h]) N(o, p, h, s, l);
+}, buildMidi(o) {
+  for (const h of ['R', 'L']) for (const [p, s, l] of BWV117A_ORIG[h]) N(o, p, h, s, l);
+}});
+
+// Dynamics balance (MIDI only: key velocity is scored). dyn: which hand plays soft (p) or loud (f).
+def({ id: 'dyn-1', family: 'Dynamics balance', title: 'Echo: loud phrase, soft answer', midiOnly: true, bpm: 66, bars: 4, r: 0, c: 0.5, a: 0, y: 4,
+  dyn: n => Math.floor(n.s / 4) % 2 ? 'p' : 'f', build(o) {
+  const ph = [0,1,2,3,4,3,2,1], L = [48,50,52,53,55], R = [60,62,64,65,67];
+  for (let b = 0; b < 4; b++) { line(o, 'L', b * 4, q(ph.slice(b % 2 ? 4 : 0, b % 2 ? 8 : 4).map(i => L[i]))); line(o, 'R', b * 4, q(ph.slice(b % 2 ? 4 : 0, b % 2 ? 8 : 4).map(i => R[i]))); }
+}});
+def({ id: 'dyn-2', family: 'Dynamics balance', title: 'Loud tune over soft held chords', midiOnly: true, bpm: 72, bars: 4, r: 1, c: 2, a: 0, y: 5,
+  dyn: n => n.h === 'R' ? 'f' : 'p', build(o) {
+  [[48,52,55],[48,53,57],[47,50,55],[48,52,55]].forEach((ch, b) => N(o, ch, 'L', b * 4, 4));
+  line(o, 'R', 0, q([64,65,67,64, 65,69,67,65, 62,64,65,62, 64,62,60,60]));
+}});
+def({ id: 'dyn-3', family: 'Dynamics balance', title: 'Soft tune over a loud bass', midiOnly: true, bpm: 76, bars: 4, r: 2, c: 3, a: 0, y: 6.5,
+  dyn: n => n.h === 'L' ? 'f' : 'p', build(o) {
+  line(o, 'L', 0, q([48,55,52,55, 53,57,53,57, 50,55,47,55, 48,55,48,48]));
+  line(o, 'R', 0, [[67,2],[64,2],[69,2],[65,2],[67,2],[62,2],[64,2],[60,2]]);
+}});
+def({ id: 'dyn-4', family: 'Dynamics balance', title: 'Soft Alberti bass, singing melody', midiOnly: true, bpm: 72, bars: 4, r: 4, c: 4.5, a: 0, y: 7,
+  dyn: n => n.h === 'R' ? 'f' : 'p', build(o) {
+  alberti(o, ['C','F','G','C'], 0); line(o, 'R', 0, q([64,65,67,64, 65,69,72,69, 71,67,74,71, 72,67,64,60]));
+}});
+def({ id: 'dyn-5', family: 'Dynamics balance', title: 'Loud and soft swap hands every bar', midiOnly: true, bpm: 72, bars: 4, r: 0, c: 2.5, a: 0, y: 9,
+  dyn: n => (Math.floor(n.s / 4) % 2 === 0) === (n.h === 'R') ? 'f' : 'p', build(o) {
+  const R = [60,62,64,65,67,65,64,62, 60,62,64,65,67,65,64,62], L = [59,57,55,53,52,53,55,57, 59,57,55,53,52,53,55,57];
+  line(o, 'R', 0, q(R)); line(o, 'L', 0, q(L));
 }});
 
 // ---------- difficulty ----------
@@ -331,29 +396,39 @@ function fitToHands(notes) {
   }
 }
 
-function buildExercise(d) {
-  const notes = []; d.build(notes); if (!d.fixed) fitToHands(notes);  // fixed: already arranged for the hand ranges
+// midi: real pitches (no squeezing into the computer-keyboard ranges) and the original versions of songs
+function buildExercise(d, midi) {
+  const notes = []; (midi && d.buildMidi ? d.buildMidi : d.build)(notes);
+  if (!d.fixed && !midi) fitToHands(notes);  // fixed: already arranged for the hand ranges
+  if (d.dyn) notes.forEach(n => { n.dyn = d.dyn(n); });
   const seen = new Set(); // a hand never plays the same pitch twice at one moment
   for (let i = notes.length - 1; i >= 0; i--) { const k = notes[i].h + notes[i].p + '@' + notes[i].s.toFixed(3); if (seen.has(k)) notes.splice(i, 1); else seen.add(k); }
   notes.sort((a, b) => a.s - b.s || a.p - b.p);
-  const f = [d.r, d.c, d.a, pitchFactor(notes), tempoFactor(notes, d.bpm), 0];
+  const f = [d.r, d.c, d.a, pitchFactor(notes), tempoFactor(notes, d.bpm), d.y || 0];
   const bpb = d.bpb || 4;
-  const ex = { id: d.id, family: d.family, title: d.title, bpm: d.bpm, bpb, bars: Math.ceil(Math.max(...notes.map(n => n.s + n.l)) / bpb - 1e-6), release: !!d.release, notes, factors: f };
+  const ex = { id: d.id, family: d.family, title: midi && d.midiTitle || d.title, bpm: d.bpm, bpb, midi: !!midi, dyn: !!d.dyn, bars: Math.ceil(Math.max(...notes.map(n => n.s + n.l)) / bpb - 1e-6), release: !!d.release, notes, factors: f };
   ex.d = scoreD(f);
   ex.v = hashNotes(notes);
   return ex;
 }
 function hashNotes(ns) { let h = 0; for (const n of ns) { h = (h * 31 + n.p * 7 + Math.round(n.s * 120) + Math.round(n.l * 60)) | 0; } return (h >>> 0).toString(36); }
 
+// The library depends on the input: a MIDI keyboard gets real pitches and the dynamics exercises.
 const EXERCISES = [];
-for (const d of DEFS) {
-  const base = buildExercise(d); EXERCISES.push(base);
-  // generated up-tempo variants push each exercise further along the spectrum
-  if (base.d >= 22) for (const mul of [1.3, 1.65, 2.1]) {
-    const bpm = Math.round(base.bpm * mul / 4) * 4; if (bpm > 184) continue;
-    const v = Object.assign({}, base, { id: base.id + '@' + bpm, base: base.id, bpm, title: base.title, variant: true });
-    v.factors = factorsAt(base, bpm); v.d = scoreD(v.factors); EXERCISES.push(v);
+const EXBYID = {};
+function buildLibrary(midi) {
+  EXERCISES.length = 0; for (const k in EXBYID) delete EXBYID[k];
+  for (const d of DEFS) {
+    if (d.midiOnly && !midi) continue;
+    const base = buildExercise(d, midi); EXERCISES.push(base);
+    // generated up-tempo variants push each exercise further along the spectrum
+    if (base.d >= 22) for (const mul of [1.3, 1.65, 2.1]) {
+      const bpm = Math.round(base.bpm * mul / 4) * 4; if (bpm > 184) continue;
+      const v = Object.assign({}, base, { id: base.id + '@' + bpm, base: base.id, bpm, title: base.title, variant: true });
+      v.factors = factorsAt(base, bpm); v.d = scoreD(v.factors); EXERCISES.push(v);
+    }
   }
+  EXERCISES.sort((a, b) => a.d - b.d || a.title.localeCompare(b.title));
+  EXERCISES.forEach(e => { EXBYID[e.id] = e; });
 }
-EXERCISES.sort((a, b) => a.d - b.d || a.title.localeCompare(b.title));
-const EXBYID = Object.fromEntries(EXERCISES.map(e => [e.id, e]));
+buildLibrary(false);
